@@ -12,7 +12,7 @@ Schema v1 extends LP JSON with an `integrality` token per variable:
   "constraints": [
     {"coefficients": [1], "relation": "<=", "rhs": 1}
   ],
-  "solver": {"time_limit": 10.0, "mip_gap": 0.01}
+  "solver": {"time_limit": 10.0, "mip_gap": 0.01, "mip_abs_gap": 0.001}
 }
 """
 
@@ -42,15 +42,14 @@ def milp_model_from_dict(data: dict) -> MILPModel:
     version = str(data.get("version", ""))
     if version not in _SUPPORTED_VERSIONS:
         raise ValueError(
-            f"Unsupported schema version '{version}'. "
-            f"Supported: {sorted(_SUPPORTED_VERSIONS)}."
+            f"Unsupported schema version '{version}'. Supported: {sorted(_SUPPORTED_VERSIONS)}."
         )
 
     variables = _parse_variables(data)
     n = len(variables)
     objective = _parse_objective(data, n)
     constraints = _parse_constraints(data, n)
-    time_limit, mip_gap = _parse_solver_options(data)
+    time_limit, mip_gap, mip_abs_gap = _parse_solver_options(data)
 
     return MILPModel.from_parts(
         variables,
@@ -58,6 +57,7 @@ def milp_model_from_dict(data: dict) -> MILPModel:
         constraints,
         time_limit=time_limit,
         mip_gap=mip_gap,
+        mip_abs_gap=mip_abs_gap,
     )
 
 
@@ -94,6 +94,8 @@ def milp_model_to_dict(model: MILPModel) -> dict:
         solver["time_limit"] = float(model.time_limit)
     if model.mip_gap is not None:
         solver["mip_gap"] = float(model.mip_gap)
+    if model.mip_abs_gap is not None:
+        solver["mip_abs_gap"] = float(model.mip_abs_gap)
     if solver:
         data["solver"] = solver
     return data
@@ -169,17 +171,14 @@ def _parse_objective(data: dict, n: int) -> Objective:
     try:
         sense = ObjectiveSense.from_str(str(sense_str))
     except ValueError as exc:
-        raise ValueError(
-            f"objective.sense must be 'min' or 'max', got '{sense_str}'."
-        ) from exc
+        raise ValueError(f"objective.sense must be 'min' or 'max', got '{sense_str}'.") from exc
 
     coef_raw = raw.get("coefficients")
     if not isinstance(coef_raw, list):
         raise ValueError("objective.coefficients must be a JSON array.")
     if len(coef_raw) != n:
         raise ValueError(
-            f"objective.coefficients has {len(coef_raw)} entries "
-            f"but there are {n} variables."
+            f"objective.coefficients has {len(coef_raw)} entries but there are {n} variables."
         )
     coefs = tuple(
         _parse_optional_float({"v": c}, "v", context=f"objective.coefficients[{i}]")
@@ -213,9 +212,7 @@ def _parse_constraints(data: dict, n: int) -> list[Constraint]:
                 f"but there are {n} variables."
             )
         coefs = tuple(
-            _parse_optional_float(
-                {"v": c}, "v", context=f"constraints[{i}].coefficients[{j}]"
-            )
+            _parse_optional_float({"v": c}, "v", context=f"constraints[{i}].coefficients[{j}]")
             for j, c in enumerate(coef_raw)
         )
         rel_str = item.get("relation", "")
@@ -223,23 +220,28 @@ def _parse_constraints(data: dict, n: int) -> list[Constraint]:
             relation = Relation.from_symbol(str(rel_str))
         except ValueError as exc:
             raise ValueError(
-                f"constraints[{i}].relation must be '<=', '=', or '>=',"
-                f" got '{rel_str}'."
+                f"constraints[{i}].relation must be '<=', '=', or '>=', got '{rel_str}'."
             ) from exc
         rhs = _parse_optional_float(item, "rhs", context=f"constraints[{i}].rhs")
         constraints.append(Constraint(coefs=coefs, relation=relation, rhs=rhs))
     return constraints
 
 
-def _parse_solver_options(data: dict) -> tuple[float | None, float | None]:
+def _parse_solver_options(data: dict) -> tuple[float | None, float | None, float | None]:
     raw = data.get("solver", {})
     if raw is None:
-        return None, None
+        return None, None, None
     if not isinstance(raw, dict):
         raise ValueError("'solver' must be a JSON object when present.")
     time_limit = _parse_optional_float(raw, "time_limit", context="solver.time_limit")
     mip_gap = _parse_optional_float(raw, "mip_gap", context="solver.mip_gap")
-    return time_limit, mip_gap
+    # Reject coercible strings and Boolean values for gap options.
+    for name in ("mip_gap", "mip_abs_gap"):
+        value = raw.get(name)
+        if value is not None and (isinstance(value, bool) or not isinstance(value, (int, float))):
+            raise ValueError(f"solver.{name} must be a finite non-negative number")
+    mip_abs_gap = _parse_optional_float(raw, "mip_abs_gap", context="solver.mip_abs_gap")
+    return time_limit, mip_gap, mip_abs_gap
 
 
 def _parse_optional_float(obj: dict, key: str, *, context: str) -> float | None:

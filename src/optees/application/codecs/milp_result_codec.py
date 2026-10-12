@@ -44,20 +44,23 @@ class MILPResultCodec:
                 "message": solution.diagnostics.message,
                 "status_code": solution.diagnostics.status_code,
                 "status": solution.diagnostics.status_str,
-                "best_bound": _optional_diagnostic_number(
-                    solution.diagnostics.best_bound
-                ),
-                "relative_gap": _optional_diagnostic_number(
-                    solution.diagnostics.relative_gap
-                ),
-                "wall_time": _optional_diagnostic_number(
-                    solution.diagnostics.wall_time
-                ),
+                "best_bound": _optional_diagnostic_number(solution.diagnostics.best_bound),
+                "relative_gap": _optional_diagnostic_number(solution.diagnostics.relative_gap),
+                "wall_time": _optional_diagnostic_number(solution.diagnostics.wall_time),
                 "wall_time_ms": solution.diagnostics.wall_time_ms,
                 "nodes": solution.diagnostics.nodes,
                 "branches": solution.diagnostics.branches,
                 "conflicts": solution.diagnostics.conflicts,
                 "success": _optional_bool(solution.extras.get("success")),
+                "absolute_gap": _optional_diagnostic_number(solution.extras.get("absolute_gap")),
+                "mip_gap_requested": _optional_diagnostic_number(
+                    solution.extras.get("mip_gap_requested")
+                ),
+                "mip_gap_applied": _optional_bool(solution.extras.get("mip_gap_applied")),
+                "mip_abs_gap_requested": _optional_diagnostic_number(
+                    solution.extras.get("mip_abs_gap_requested")
+                ),
+                "mip_abs_gap_applied": _optional_bool(solution.extras.get("mip_abs_gap_applied")),
             },
             path="$.diagnostics",
         )
@@ -65,17 +68,22 @@ class MILPResultCodec:
             mathematical_status=_STATUS_MAP[solution.status],
             result=result,
             diagnostics=diagnostics,
-            warnings=_warnings(solution.status),
+            warnings=_warnings(solution.status)
+            + tuple(solution.extras.get("warnings", ()))
+            + (
+                (
+                    "Optimal denotes the solver's optimal status under its numerical and configured gap tolerances, not an independent exact optimality certificate.",
+                )
+                if solution.status is MILPSolveStatus.OPTIMAL
+                else ()
+            ),
             termination_reason=_termination_reason(solution),
         )
 
 
 def _warnings(status: MILPSolveStatus) -> tuple[str, ...]:
     if status is MILPSolveStatus.FEASIBLE:
-        return (
-            "The solver returned a feasible incumbent without proving global "
-            "optimality.",
-        )
+        return ("The solver returned a feasible incumbent without proving global optimality.",)
     if status is MILPSolveStatus.NOT_SOLVED:
         return ("The MILP solver produced no usable solution.",)
     return ()

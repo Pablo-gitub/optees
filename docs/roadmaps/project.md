@@ -5,7 +5,7 @@
 - **State:** in progress
 - **Shipped baseline:** `0.10.2`, with 14 registered capabilities and desktop,
   CLI, REST, and MCP delivery surfaces
-- **Prepared release:** `0.11.0`, adding continuous convex QP and both linear
+- **Prepared release:** `0.11.1`, adding MILP gap hardening, continuous convex QP and both linear
   scenario orientations for a total of 16 registered capabilities; publication
   remains pending
 - **Current product sequence:** finish the Forecasting handoff, then implement
@@ -106,6 +106,11 @@ contract, deterministic references, benchmark evidence, and honest solver
 status reporting.
 
 ## Current Implementation Priority
+
+- [x] MILP gap-option hardening prepared for `0.11.1`: see `milp.md` and
+  `../contracts/milp-gap-options.md`. Local verification is recorded with the
+  work unit; remote publication and T-008 timing evidence remain pending.
+  This focused fix does not advance the next algorithm roadmap item.
 
 After the `0.9.2` reporting and native-packaging work, product development
 prioritizes three complete business-decision workflows before clustering,

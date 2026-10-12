@@ -46,7 +46,11 @@ class SolveMILPUseCase:
         for cons in model.constraints:
             row = [_coalesce_number(x) for x in cons.coefs]
             rhs = _coalesce_number(cons.rhs)
-            rel = cons.relation.symbol() if isinstance(cons.relation, Relation) else str(cons.relation)
+            rel = (
+                cons.relation.symbol()
+                if isinstance(cons.relation, Relation)
+                else str(cons.relation)
+            )
             if rel == "<=":
                 A_ub.append(row)
                 b_ub.append(rhs)
@@ -73,6 +77,8 @@ class SolveMILPUseCase:
             problem["time_limit"] = float(model.time_limit)
         if model.mip_gap is not None:
             problem["mip_gap"] = float(model.mip_gap)
+        if model.mip_abs_gap is not None:
+            problem["mip_abs_gap"] = float(model.mip_abs_gap)
         return problem
 
 
