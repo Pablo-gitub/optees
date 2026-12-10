@@ -8,8 +8,8 @@
   Python, the CLI, and a native Optees installation
 - **Current limitation:** Python distributions are not published as release
   assets or on PyPI, and native packages omit `optees-cli`
-- **Current gate:** `DIST-PY-C` completed; `DIST-PY-W` is in progress and
-  waits for remote macOS acceptance
+- **Current gate:** `DIST-PY-C` and `DIST-PY-W` completed; `DIST-PUBLISH` is
+  the next authorized boundary, selected ahead of `DIST-CLI`
 - **Contract:** `docs/contracts/python-distribution-profiles.md`
 - **Related roadmap:** `native-distribution.md`
 
@@ -88,7 +88,7 @@ are recorded in `docs/contracts/python-distribution-profiles.md` and
 **Gate `DIST-PY-W`:** inspected wheel and source distribution install and pass
 their bounded acceptance matrix in clean environments.
 
-**Current progress:** dependency metadata is split, runtime extras compose, and
+**Gate state:** completed. Dependency metadata is split, runtime extras compose, and
 local wheel/source builds contain the expected entry points and package data.
 The broad asset glob was replaced after artifact inspection found that a stale
 local build cache could otherwise package `.pyc` files. Clean isolated profile
@@ -104,8 +104,9 @@ than from the working checkout. The first remote run (CI run `48647774115` on
 commit `c052088`) passed the Linux x86-64 and Windows x64 distribution jobs.
 Its macOS job never started because GitHub had retired the `macos-14` runner,
 so the distribution CI and native release matrices moved together to
-`macos-15`. The remote macOS job remains unobserved, so `DIST-PY-W` is not
-complete.
+`macos-15`. CI run `48655172737` on commit `f2b9e60` then passed the build,
+artifact validation, sdist-to-wheel reproduction, and isolated profile steps
+on Linux x86-64, Windows x64, and macOS 15 arm64, which completes the gate.
 
 ## Phase 2 — Native CLI Companion (`DIST-CLI`)
 
