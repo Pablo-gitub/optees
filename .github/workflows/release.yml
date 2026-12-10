@@ -71,7 +71,7 @@ jobs:
             label: Windows (x64)
             artifact: optees-windows-x64-setup.exe
 
-          - os: macos-14
+          - os: macos-15
             label: macOS Apple Silicon
             artifact: optees-macos-arm64.dmg
 

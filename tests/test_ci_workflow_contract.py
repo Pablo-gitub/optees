@@ -16,9 +16,19 @@ def test_python_distribution_ci_covers_supported_platforms_and_profiles():
     assert "python-distribution:" in workflow
     assert "ubuntu-22.04" in workflow
     assert "windows-latest" in workflow
-    assert "macos-14" in workflow
+    assert "macos-15" in workflow
+    assert "macos-14" not in workflow
     assert "packaging/validate_python_distribution.py" in workflow
     assert "--rebuild-sdist" in workflow
     assert "smoke_python_distribution.py core" in workflow
     assert "for profile in local-service mcp desktop all" in workflow
     assert 'smoke_python_distribution.py "${profile}"' in workflow
+
+
+def test_python_distribution_ci_and_native_release_share_the_macos_runner():
+    ci = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    release = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
+
+    for workflow in (ci, release):
+        assert "- os: macos-15" in workflow
+        assert "macos-14" not in workflow

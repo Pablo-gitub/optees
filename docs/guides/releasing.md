@@ -84,6 +84,14 @@ version in `src/optees/__init__.py`; candidate identity remains available in
 `CFBundleGetInfoString` and in the application. The command also verifies that
 PyInstaller bundles the JSON locales and the Modeling Assistant icon.
 
+Release builds run on the GitHub-hosted `macos-15` arm64 runner since the
+`macos-14` runner was retired. The published "macOS 14+" support statement is
+therefore unverified for the first DMG built there: before promoting that
+release, inspect the minimum macOS declared by the bundled Mach-O executables
+and libraries (`minos` in `LC_BUILD_VERSION`, shown by `otool -l`) and either
+confirm that none exceeds 14.0 or update the support statement in this guide
+and in the release notes.
+
 For a local smoke launch without opening a visible desktop window, use a
 short-lived offscreen process only as an additional diagnostic. The normal
 manual acceptance test remains launching the generated `.app` on macOS.

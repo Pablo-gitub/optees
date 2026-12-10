@@ -70,11 +70,16 @@ acceptance matrix is deliberately the already supported native matrix:
 | --- | --- | --- |
 | Ubuntu 22.04 | x86-64 | core, each optional profile, combined runtime |
 | Windows latest | x86-64 | core, each optional profile, combined runtime |
-| macOS 14 | arm64 | core, each optional profile, combined runtime |
+| macOS 15 | arm64 | core, each optional profile, combined runtime |
 
-The current release workflow demonstrates that the compiled dependencies can
-be resolved together on these targets with Python 3.12; it does not yet prove
-that a built Optees wheel is complete. `DIST-PY-W` must build and install the
+GitHub retired the hosted `macos-14` runner on 2 November 2026. The
+distribution CI and the native release workflow therefore moved together to
+the pinned `macos-15` arm64 runner, and a test keeps both workflows on the same
+macOS runner. Through `v0.11.0`, the release workflow demonstrated on
+`macos-14`, Ubuntu 22.04, and Windows that the compiled dependencies resolve
+together with Python 3.12; on `macos-15` that evidence comes first from the
+distribution CI job. None of this proves that a built Optees wheel is
+complete. `DIST-PY-W` must build and install the
 wheel in clean environments on the matrix rather than treating a source-tree
 installation as equivalent evidence.
 
