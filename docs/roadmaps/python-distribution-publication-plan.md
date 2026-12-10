@@ -3,7 +3,8 @@
 ## Work Unit
 
 - **ID:** `DIST-PUBLISH`
-- **State:** planned; implementation not started
+- **State:** implemented locally; awaiting remote CI and the first
+  release-candidate evidence
 - **Type:** release pipeline, package metadata, and release procedure
 - **Parent roadmap:** `python-package-and-headless-distribution.md`, Phase 3
 - **Contract:** `../contracts/python-distribution-profiles.md`

@@ -143,7 +143,7 @@ satisfy them.
   environment; do not store long-lived upload tokens in the repository.
 - [ ] Publish a release candidate first and verify version, metadata, files,
   dependencies, CLI entry points, and import behavior from the index.
-- [ ] Document yank and recovery behavior without reusing or silently replacing
+- [x] Document yank and recovery behavior without reusing or silently replacing
   an immutable version.
 
 **Gate `DIST-PUBLISH`:** GitHub assets are reproducible and verified; PyPI is

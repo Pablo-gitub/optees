@@ -47,7 +47,11 @@ For a stable release `vX.Y.Z` or candidate `vX.Y.Z-rc.N`:
    CI rejects mismatched stable and RC spellings before packaging.
 3. `optees.spec` derives native numeric metadata from the same version; do not
    insert a version string into the spec file.
-4. The GitHub Release must include the platform artifacts and `SHA256SUMS`.
+4. The GitHub Release must include the platform artifacts, the Python wheel
+   and source distribution, and `SHA256SUMS`.
+5. Once any file of a version reaches PyPI, that version is immutable: never
+   delete, move, or rebuild its tag, and ship every correction as a new
+   version.
 
 The in-app updater compares the installed `__version__` with the latest GitHub
 Release tag, selects a platform-specific artifact, and verifies the download
@@ -59,16 +63,17 @@ Run this from the project root in the `optees` environment:
 
 ```bash
 PYTHONPATH=src python -m pytest -q
-python -m pip install "build>=1.2,<2"
+python -m pip install "build>=1.2,<2" "twine>=6.1,<7"
 python -m build --wheel --sdist --outdir dist-python
 python packaging/validate_python_distribution.py dist-python --rebuild-sdist
+python -m twine check --strict dist-python/*
 python -m pip install --requirement packaging/requirements-build.txt
 python -m PyInstaller optees.spec --noconfirm --clean
 ```
 
-The Python artifacts are release candidates only at this stage. Do not upload
-them to GitHub Releases or PyPI until the publication gate in
-`docs/roadmaps/python-package-and-headless-distribution.md` is complete.
+These local Python files are only a pre-tag check. Never upload them by hand:
+the release workflow builds its own wheel and source distribution from the
+tagged commit and is the only publisher to GitHub Releases and PyPI.
 
 On macOS, verify the bundle version and the required runtime assets:
 
@@ -157,6 +162,11 @@ Pushing the tag starts `.github/workflows/release.yml`. The workflow builds:
 | Windows x64, portable | `optees-windows-x64-portable.zip` |
 | Ubuntu/Debian x86_64 | `optees-linux-x86_64.deb` |
 | Linux x86_64 portable | `optees-linux-x86_64.AppImage` |
+| Python 3.12+, all platforms | `optees-<version>-py3-none-any.whl` |
+| Python source distribution | `optees-<version>.tar.gz` |
+
+`<version>` is the PEP 440 spelling, for example `0.12.0rc1` for the tag
+`v0.12.0-rc.1`.
 
 Before packaging, each native build runs the bundled executable's
 `--update-probe`. This verifies that the packaged CA bundle can establish an
@@ -171,6 +181,50 @@ Check the completed GitHub Action and download the macOS DMG for a manual
 install/update test before announcing the release. On each platform, also
 configure a local MCP client against the packaged entry point and run
 `optees_list_capabilities` before promoting a release candidate.
+
+### Python package publication
+
+The work unit is `docs/roadmaps/python-distribution-publication-plan.md`. This
+path has not yet run for a real tag; the first release candidate provides the
+`DIST-PUBLISH` gate evidence. The same tag also publishes the Python package:
+
+1. `python-build` builds the wheel and source distribution once, validates
+   them against the tag, rebuilds the wheel from the source distribution, and
+   runs `twine check --strict`.
+2. `python-acceptance` installs that exact wheel into clean environments for
+   every profile on Linux, Windows, and macOS.
+3. The GitHub Release job runs only after native builds and Python acceptance
+   succeed, and attaches both Python files with their hashes in `SHA256SUMS`.
+4. `publish-pypi` waits for approval in the GitHub environment `pypi`. Open
+   the workflow run, choose **Review deployments**, select `pypi`, and approve.
+   The job then uploads the same files through PyPI Trusted Publishing; no
+   token or password exists in the repository.
+5. `verify-pypi` waits for the version on PyPI, checks that every PyPI file has
+   the hash listed in the release `SHA256SUMS`, and installs every profile from
+   `pypi.org` on the three platforms.
+
+Release candidates are published to PyPI as pre-releases. Installers skip
+pre-releases only when a final release exists, so the very first candidate is
+what an unpinned `pip install optees` receives until the first final release.
+
+The one-time configuration lives outside the repository. On PyPI, the trusted
+publisher names owner `Pablo-gitub`, repository `optees`, workflow
+`release.yml`, and environment `pypi`. On GitHub, the `pypi` environment
+requires a reviewer and accepts deployments only from tags matching `v*`.
+
+### Recovery
+
+- **A job fails before `publish-pypi`:** nothing reached PyPI. Fix the cause and
+  publish a new tag; a tag may be replaced only when no file of its version is
+  on PyPI.
+- **`publish-pypi` fails or PyPI rejects the publisher:** correct the PyPI or
+  GitHub configuration and re-run the failed jobs, which asks for approval
+  again. Never switch to an API token.
+- **Partial upload:** re-run `publish-pypi`. It skips files already on PyPI and
+  uploads the missing one; `verify-pypi` must then pass.
+- **`verify-pypi` fails, or a defect appears after publication:** yank the
+  version on PyPI with a reason, mark the GitHub Release accordingly, and
+  release a fixed patch version. Never replace a published file.
 
 ### Artifact and report smoke
 

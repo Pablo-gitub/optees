@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import email.parser
 import json
+import re
 import subprocess
 import sys
 import tarfile
@@ -32,6 +33,11 @@ REQUIRED_ENTRY_POINTS = {
 REQUIRED_ENTRY_POINT_TARGETS = {
     "optees-mcp = optees.mcp_entrypoint:main",
 }
+REQUIRED_LICENSE_EXPRESSION = "Apache-2.0"
+REQUIRED_PROJECT_URLS = {"Homepage", "Documentation", "Source", "Issues", "Changelog"}
+PYPI_DESCRIPTION_PATH = "packaging/pypi/README.md"
+_MARKDOWN_TARGET = re.compile(r"\]\(\s*<?([^)\s>]+)")
+_HTML_TARGET = re.compile(r"""\b(?:href|src)\s*=\s*["']([^"']+)["']""", re.IGNORECASE)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -42,12 +48,18 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Build a second wheel from the sdist and compare its payload.",
     )
+    parser.add_argument(
+        "--expected-version",
+        help="Release tag or version that the built files must carry after PEP 440 normalization.",
+    )
     args = parser.parse_args(argv)
 
     wheel = _exactly_one(args.artifact_directory, "optees-*.whl")
     source = _exactly_one(args.artifact_directory, "optees-*.tar.gz")
     version = _validate_wheel(wheel)
     _validate_sdist(source, version)
+    if args.expected_version is not None:
+        _validate_expected_version(version, args.expected_version)
     if args.rebuild_sdist:
         _rebuild_and_compare(source, wheel)
     print(json.dumps({"ok": True, "version": version, "wheel": wheel.name, "sdist": source.name}))
@@ -104,7 +116,47 @@ def _validate_wheel(path: Path) -> str:
             )
         if not any(name.endswith(".dist-info/licenses/LICENSE") for name in names):
             raise ValueError("Wheel does not contain LICENSE.")
+        _validate_publication_metadata(metadata)
         return version
+
+
+def _validate_publication_metadata(metadata) -> None:
+    if metadata.get("License-Expression") != REQUIRED_LICENSE_EXPRESSION:
+        raise ValueError(f"Wheel must declare License-Expression {REQUIRED_LICENSE_EXPRESSION}.")
+    if "LICENSE" not in metadata.get_all("License-File", []):
+        raise ValueError("Wheel metadata must reference LICENSE as a License-File.")
+    labels = {
+        entry.split(",", 1)[0].strip() for entry in metadata.get_all("Project-URL", [])
+    }
+    if not REQUIRED_PROJECT_URLS <= labels:
+        raise ValueError(f"Wheel is missing project URLs: {sorted(REQUIRED_PROJECT_URLS - labels)}")
+    content_type = metadata.get("Description-Content-Type", "")
+    if not content_type.startswith("text/markdown"):
+        raise ValueError("Wheel description must be declared as text/markdown.")
+    description = metadata.get_payload()
+    if not isinstance(description, str) or not description.strip():
+        raise ValueError("Wheel metadata does not contain a package description.")
+    relative = relative_description_targets(description)
+    if relative:
+        raise ValueError(f"Package description contains non-absolute links: {relative}")
+
+
+def relative_description_targets(description: str) -> list[str]:
+    """Return link or image targets that would not resolve on a package index page."""
+
+    targets = _MARKDOWN_TARGET.findall(description) + _HTML_TARGET.findall(description)
+    return sorted(
+        {target for target in targets if not target.startswith(("https://", "#"))}
+    )
+
+
+def _validate_expected_version(built_version: str, expected: str) -> None:
+    from packaging.version import Version
+
+    if Version(built_version) != Version(expected):
+        raise ValueError(
+            f"Built version {built_version} does not match expected version {expected}."
+        )
 
 
 def _validate_sdist(path: Path, version: str) -> None:
@@ -118,6 +170,8 @@ def _validate_sdist(path: Path, version: str) -> None:
             f"{expected_root}/src/optees/__init__.py",
             f"{expected_root}/src/optees/assets/i18n/en.json",
             f"{expected_root}/src/optees/assets/i18n/it.json",
+            f"{expected_root}/{PYPI_DESCRIPTION_PATH}",
+            f"{expected_root}/PKG-INFO",
         }
         if not required <= set(names):
             raise ValueError(f"Sdist is missing files: {sorted(required - set(names))}")

@@ -108,6 +108,18 @@ def test_parse_sha256sums_supports_standard_output():
     assert checksums["optees-linux-x86_64.AppImage"] == "b" * 64
 
 
+
+def test_parse_sha256sums_keeps_native_entries_beside_python_distributions():
+    checksums = parse_sha256sums(
+        f"{'c' * 64}  optees-0.12.0-py3-none-any.whl\n"
+        f"{'d' * 64}  optees-0.12.0.tar.gz\n"
+        f"{'e' * 64}  optees-linux-x86_64.deb\n"
+    )
+
+    assert checksums["optees-linux-x86_64.deb"] == "e" * 64
+    assert checksums["optees-0.12.0-py3-none-any.whl"] == "c" * 64
+    assert len(checksums) == 3
+
 def test_download_verifies_checksum_and_replaces_partial_file(monkeypatch, tmp_path):
     payload = b"verified release"
     digest = hashlib.sha256(payload).hexdigest()

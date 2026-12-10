@@ -276,3 +276,43 @@ def test_download_update_uses_checksum_asset(tmp_path):
     assert provider.downloaded.name == "optees-linux-x86_64.AppImage"
     assert provider.checksum is not None
     assert provider.checksum.name == "SHA256SUMS"
+
+
+@pytest.mark.parametrize(
+    ("system_name", "machine", "distribution", "expected"),
+    [
+        ("Darwin", "arm64", None, "optees-macos-arm64.dmg"),
+        ("Windows", "AMD64", None, "optees-windows-x64-setup.exe"),
+        ("Linux", "x86_64", "ubuntu debian", "optees-linux-x86_64.deb"),
+        ("Linux", "x86_64", None, "optees-linux-x86_64.AppImage"),
+    ],
+)
+def test_python_distribution_assets_do_not_change_native_update_selection(
+    system_name,
+    machine,
+    distribution,
+    expected,
+):
+    release = _release(
+        "0.12.0",
+        "optees-0.12.0-py3-none-any.whl",
+        "optees-0.12.0.tar.gz",
+        "optees-macos-arm64.dmg",
+        "optees-windows-x64-setup.exe",
+        "optees-windows-x64-portable.zip",
+        "optees-linux-x86_64.deb",
+        "optees-linux-x86_64.AppImage",
+        "SHA256SUMS",
+    )
+
+    plan = build_update_plan(
+        release,
+        system_name=system_name,
+        machine=machine,
+        linux_distribution=distribution,
+    )
+
+    assert plan is not None
+    assert plan.artifact.name == expected
+    assert plan.checksum_asset is not None
+    assert plan.checksum_asset.name == "SHA256SUMS"

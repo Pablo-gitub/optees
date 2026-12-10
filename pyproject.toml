@@ -1,11 +1,38 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "optees"
 dynamic = ["version"]
+description = "Local optimization workbench and solver platform with versioned CLI, REST, and MCP interfaces."
+readme = {file = "packaging/pypi/README.md", content-type = "text/markdown"}
 requires-python = ">=3.12"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{name = "Paolo Pietrelli"}]
+keywords = [
+    "optimization",
+    "linear-programming",
+    "mixed-integer-programming",
+    "quadratic-programming",
+    "forecasting",
+    "operations-research",
+    "solver",
+    "mcp",
+]
+classifiers = [
+    "Intended Audience :: Developers",
+    "Intended Audience :: Education",
+    "Intended Audience :: Science/Research",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Mathematics",
+]
 dependencies = [
     "numpy",
     "scipy>=1.16,<1.18",
@@ -13,6 +40,13 @@ dependencies = [
     "ortools",
     "osqp>=0.6.3,<1",
 ]
+
+[project.urls]
+Homepage = "https://optees.it"
+Documentation = "https://github.com/Pablo-gitub/optees/blob/main/docs/README.md"
+Source = "https://github.com/Pablo-gitub/optees"
+Issues = "https://github.com/Pablo-gitub/optees/issues"
+Changelog = "https://github.com/Pablo-gitub/optees/blob/main/docs/reference/changelog.md"
 
 [project.optional-dependencies]
 plot = ["matplotlib"]
