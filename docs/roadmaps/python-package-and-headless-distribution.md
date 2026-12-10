@@ -127,6 +127,11 @@ from every supported native package.
 
 ## Phase 3 — Release Assets And PyPI Decision (`DIST-PUBLISH`)
 
+Detailed work unit: `python-distribution-publication-plan.md`. It records the
+name audit, the pending publisher, and the verified `pypi` environment; the
+items below stay open until the implementation and release-candidate evidence
+satisfy them.
+
 - [ ] Attach wheel and source distribution to a release only after the tagged
   commit passes Python-distribution acceptance.
 - [ ] Add their hashes to the release checksum inventory.
