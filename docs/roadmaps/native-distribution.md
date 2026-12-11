@@ -196,8 +196,8 @@ uninstall without leaving application binaries behind.
   the release workflow, with pinned Qt bindings and a packaged Qt startup
   probe. Detailed work unit: `native-macos-minimum-plan.md`
   (`NATIVE-MACOS-MIN`): macOS 26 with PySide6 6.12.1, chosen after the
-  `v0.11.1-rc.1` DMG declared binaries requiring macOS 26. Implemented
-  locally; awaiting CI and `v0.11.1-rc.2` evidence.
+  `v0.11.1-rc.1` DMG declared binaries requiring macOS 26. Merged in pull
+  request #14; awaiting `v0.11.1-rc.2` evidence.
 
 **Acceptance tests:** clean-account installation, first launch with quarantine
 attributes, manual update over an older version, local-service startup, one

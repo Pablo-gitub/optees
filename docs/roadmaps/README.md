@@ -24,7 +24,7 @@ stable when delivery state changes.
 | [Forecasting](forecasting.md) | Closing | Engine and desktop workflow shipped; final handoff and desktop reporting remain |
 | [Local agent platform](local-agent-platform.md) | In progress | MVP shipped; validator breadth, semantic guidance, desktop agent work, and evidence remain |
 | [Result artifacts and reporting](result-artifacts-and-reporting.md) | In progress | Headless workflow shipped; remaining product and scalability work continues |
-| [Native distribution](native-distribution.md) | In progress | Native packaging exists; `NATIVE-MACOS-MIN` implemented, awaiting `v0.11.1-rc.2` evidence; acceptance, signing, self-test, and updater hardening remain |
+| [Native distribution](native-distribution.md) | In progress | Native packaging exists; `NATIVE-MACOS-MIN` merged, awaiting `v0.11.1-rc.2` evidence; acceptance, signing, self-test, and updater hardening remain |
 | [Python package and headless distribution](python-package-and-headless-distribution.md) | In progress | `DIST-PY-C`, `DIST-PY-W`, and `DIST-PUBLISH` complete; Optees is on PyPI |
 | [Binary Classification hardening](classification-hardening.md) | Planned | Statistical and versioned contract before validator or optimizer work |
 | [Large local inputs](large-local-inputs.md) | Planned | Threat and immutable-reference contract before REST or MCP transport work |

@@ -3,8 +3,8 @@
 ## Work Unit
 
 - **ID:** `NATIVE-MACOS-MIN`
-- **State:** approved by the user on 2026-12-11; implemented locally;
-  awaiting CI and the `v0.11.1-rc.2` evidence
+- **State:** approved by the user on 2026-12-11; merged to `main` in pull
+  request #14 (`b9664b0`); awaiting the `v0.11.1-rc.2` evidence
 - **Type:** native build inputs, release gate, and support statement
 - **Parent roadmap:** `native-distribution.md`, Phases 1 and 4
 - **Prerequisite:** release candidate `v0.11.1-rc.1` (release run
@@ -214,8 +214,13 @@ Recorded on 2026-12-11 on branch `native-macos-minimum`, before review:
 - The offscreen platform plugin is present in the rc.1 DMG, Windows portable
   ZIP, and Debian package, so the probe's stop condition does not apply to the
   current PyInstaller collection.
-- Not yet observed: CI on the pushed branch; the frozen-application probes, the
-  macOS gate, and the `macos-26` build run first for `v0.11.1-rc.2`.
+- CI run `48878862339` on `295b820` (pull request #14) passed: fast tests
+  1463 passed, 3 skipped; GUI tests 249 passed, 1 skipped; loopback tests
+  2 passed, 1 skipped; every Python distribution profile on Linux, Windows,
+  and macOS 15, with `desktop` and `all` importing `PySide6.QtCore`. Every
+  test job installed PySide6, Essentials, Addons, and `shiboken6` 6.12.1.
+- Not yet observed: the frozen-application probes, the macOS gate, and the
+  `macos-26` build run first for `v0.11.1-rc.2`.
 
 ## Stop Conditions
 

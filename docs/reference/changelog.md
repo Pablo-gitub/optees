@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.11.1-rc.2 — prepared locally
+## 0.11.1-rc.2 — release candidate
 
 ### MILP
 
