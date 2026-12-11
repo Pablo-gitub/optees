@@ -10,12 +10,14 @@ import tempfile
 from pathlib import Path
 
 
+# PySide6.QtCore loads the shiboken and QtCore native libraries; QtGui is left
+# out because it needs system graphics libraries on Linux runners.
 PROFILE_IMPORTS = {
     "core": (),
     "local-service": ("fastapi", "pydantic", "uvicorn", "matplotlib"),
     "mcp": ("mcp", "pydantic", "matplotlib"),
-    "desktop": ("PySide6", "certifi", "matplotlib", "markdown"),
-    "all": ("PySide6", "fastapi", "mcp", "matplotlib"),
+    "desktop": ("PySide6", "PySide6.QtCore", "certifi", "matplotlib", "markdown"),
+    "all": ("PySide6", "PySide6.QtCore", "fastapi", "mcp", "matplotlib"),
 }
 
 

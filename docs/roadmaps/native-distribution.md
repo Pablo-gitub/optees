@@ -95,8 +95,13 @@ documented without relying on assumptions from the build workflow.
   versions.
 - [x] Replace the rolling AppImageKit `continuous` download with a pinned
   version and verified checksum.
-- [x] Introduce a reviewed build dependency lock or constraints file while
-  keeping runtime compatibility policy explicit in `pyproject.toml`.
+- [ ] Introduce reviewed constraints for the runtime libraries bundled into
+  native artifacts while keeping runtime compatibility policy explicit in
+  `pyproject.toml`. Build tooling is pinned in
+  `packaging/requirements-build.txt`; `NATIVE-MACOS-MIN` pins the Qt bindings
+  in `packaging/constraints-native.txt`; the other bundled libraries still
+  resolve at build time. This item was previously marked complete although
+  only build tooling was pinned.
 - [x] Pin third-party GitHub Actions by commit SHA and document the
   update process.
 - [ ] Generate `SHA256SUMS` only after every final artifact has passed its
@@ -187,6 +192,12 @@ uninstall without leaving application binaries behind.
   confirm that user settings survive.
 - [x] Include `Contents/MacOS/optees-mcp` and smoke-test capability discovery
   from the packaged bundle before DMG creation.
+- [ ] State a macOS minimum that matches every bundled binary and is checked by
+  the release workflow, with pinned Qt bindings and a packaged Qt startup
+  probe. Detailed work unit: `native-macos-minimum-plan.md`
+  (`NATIVE-MACOS-MIN`): macOS 26 with PySide6 6.12.1, chosen after the
+  `v0.11.1-rc.1` DMG declared binaries requiring macOS 26. Implemented
+  locally; awaiting CI and `v0.11.1-rc.2` evidence.
 
 **Acceptance tests:** clean-account installation, first launch with quarantine
 attributes, manual update over an older version, local-service startup, one
