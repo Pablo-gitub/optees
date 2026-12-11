@@ -1,0 +1,11 @@
+# Qt bindings bundled into the native applications and installed by every job
+# that runs the test suite, so the tested Qt is the shipped Qt.
+#
+# pyproject.toml keeps PySide6 unpinned for Python package users. Change these
+# pins together, only in a reviewed change: the macOS release build rejects any
+# bundled binary that declares a minimum above MACOS_MINIMUM_SYSTEM_VERSION in
+# src/optees/core/build_metadata.py (see docs/guides/releasing.md).
+PySide6==6.12.1
+PySide6_Essentials==6.12.1
+PySide6_Addons==6.12.1
+shiboken6==6.12.1

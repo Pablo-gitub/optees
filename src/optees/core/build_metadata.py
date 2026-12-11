@@ -16,6 +16,11 @@ from optees.core.release_version import (
     release_version_components,
 )
 
+# Oldest macOS the DMG supports. It must not be lower than the minimum declared
+# by any bundled Mach-O binary; packaging/check_macos_minimum.py enforces this
+# on every release build, and the release notes state the same value.
+MACOS_MINIMUM_SYSTEM_VERSION = "26.0"
+
 
 def macos_info_plist() -> dict[str, Any]:
     """Return the macOS bundle metadata for the current Optees version."""
@@ -29,7 +34,7 @@ def macos_info_plist() -> dict[str, Any]:
         "NSHighResolutionCapable": True,
         "NSPrincipalClass": "NSApplication",
         "NSAppleScriptEnabled": False,
-        "LSMinimumSystemVersion": "13.0",
+        "LSMinimumSystemVersion": MACOS_MINIMUM_SYSTEM_VERSION,
     }
 
 

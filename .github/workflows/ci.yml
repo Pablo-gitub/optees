@@ -95,7 +95,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install ".[plot,local-service,test]"
+          python -m pip install ".[plot,local-service,test]" --constraint packaging/constraints-native.txt
 
       - name: Run fast test group
         run: >-
@@ -128,7 +128,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install ".[plot,local-service,test]"
+          python -m pip install ".[plot,local-service,test]" --constraint packaging/constraints-native.txt
 
       - name: Run GUI test group
         run: xvfb-run -a python -m pytest -q -m gui
@@ -154,7 +154,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install ".[plot,local-service,test]"
+          python -m pip install ".[plot,local-service,test]" --constraint packaging/constraints-native.txt
 
       - name: Run TCP test group
         run: python -m pytest -q -m tcp
@@ -181,7 +181,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install ".[plot,local-service,test]"
+          python -m pip install ".[plot,local-service,test]" --constraint packaging/constraints-native.txt
 
       - name: Prepare verified Maros-Meszaros QP corpus
         run: |

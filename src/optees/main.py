@@ -33,7 +33,15 @@ def main(argv: list[str] | None = None) -> int:
 
         mcp_main()
         return 0
+    if arguments == ["--qt-startup-probe"]:
+        # Release builds run this with QT_QPA_PLATFORM=offscreen to prove that
+        # the packaged Qt libraries load and the main window can be built.
+        os.environ["OPTEES_DISABLE_UPDATE_CHECK"] = "1"
+        return _run_desktop([], probe=True)
+    return _run_desktop(arguments, probe=False)
 
+
+def _run_desktop(arguments: list[str], *, probe: bool) -> int:
     logging.basicConfig(level=os.getenv("OPTEES_LOG", "WARNING").upper())
     if importlib.util.find_spec("PySide6") is None:
         print(
@@ -41,6 +49,7 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
         return 2
+    from PySide6.QtCore import qVersion
     from PySide6.QtGui import QIcon
     from PySide6.QtWidgets import QApplication
 
@@ -53,6 +62,10 @@ def main(argv: list[str] | None = None) -> int:
     variant = "dark" if is_dark_mode() else "light"
     app.setWindowIcon(QIcon(str(asset(f"logo/{variant}/appicon_256.png"))))
     win = MainWindow()
+    if probe:
+        print(f"Qt startup probe passed: Qt {qVersion()}, platform {app.platformName()}")
+        win.close()
+        return 0
     win.show()
     return app.exec()
 

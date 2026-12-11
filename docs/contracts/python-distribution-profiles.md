@@ -72,10 +72,13 @@ acceptance matrix is deliberately the already supported native matrix:
 | Windows latest | x86-64 | core, each optional profile, combined runtime |
 | macOS 15 | arm64 | core, each optional profile, combined runtime |
 
-GitHub retired the hosted `macos-14` runner on 2 November 2026. The
-distribution CI and the native release workflow therefore moved together to
-the pinned `macos-15` arm64 runner, and a test keeps both workflows on the same
-macOS runner. Through `v0.11.0`, the release workflow demonstrated on
+GitHub retired the hosted `macos-14` runner on 2 November 2026, and the
+distribution CI moved to the `macos-15` arm64 runner. The native DMG now
+requires macOS 26 and is built on `macos-26`; the Python package stays checked
+on `macos-15`, because it is the documented installation path for macOS older
+than the DMG minimum. The workflow contract tests keep Linux and Windows
+shared between both matrices and the Python package on the older macOS.
+Through `v0.11.0`, the release workflow demonstrated on
 `macos-14`, Ubuntu 22.04, and Windows that the compiled dependencies resolve
 together with Python 3.12; on `macos-15` that evidence comes first from the
 distribution CI job. None of this proves that a built Optees wheel is

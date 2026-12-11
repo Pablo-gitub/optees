@@ -24,6 +24,7 @@ def _load(name: str):
 
 verify = _load("verify_pypi_release")
 validate = _load("validate_python_distribution")
+smoke = _load("smoke_python_distribution")
 
 WHEEL = "optees-0.12.0rc1-py3-none-any.whl"
 SDIST = "optees-0.12.0rc1.tar.gz"
@@ -184,3 +185,9 @@ def test_expected_version_comparison_normalizes_release_tags():
     validate._validate_expected_version("0.12.0rc1", "v0.12.0-rc.1")
     with pytest.raises(ValueError, match="does not match"):
         validate._validate_expected_version("0.12.0", "v0.12.0-rc.1")
+
+
+@pytest.mark.parametrize("profile", ["desktop", "all"])
+def test_qt_profiles_load_native_qt_libraries(profile):
+    assert "PySide6.QtCore" in smoke.PROFILE_IMPORTS[profile]
+    assert "PySide6.QtGui" not in smoke.PROFILE_IMPORTS[profile]

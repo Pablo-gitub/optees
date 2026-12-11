@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pytest
 
+from optees.core.build_metadata import MACOS_MINIMUM_SYSTEM_VERSION
+
 ROOT = Path(__file__).resolve().parents[1]
 RELEASE = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
 CI = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
@@ -68,14 +70,37 @@ def test_python_distributions_are_built_once_and_validated_against_the_tag():
         assert "python -m build" not in JOBS[other]
 
 
-def test_python_acceptance_and_index_verification_cover_the_native_matrix():
-    native = _runners(JOBS["build"])
+# The Python package is the documented path for macOS older than the DMG floor.
+PYTHON_PACKAGE_MACOS = "macos-15"
 
-    assert _runners(JOBS["python-acceptance"]) == native
-    assert _runners(JOBS["verify-pypi"]) == native
-    assert _runners(_jobs(CI)["python-distribution"]) == native
+
+def test_python_jobs_cover_native_platforms_and_the_older_macos():
+    expected = [
+        PYTHON_PACKAGE_MACOS if runner.startswith("macos-") else runner
+        for runner in _runners(JOBS["build"])
+    ]
+
+    assert _runners(JOBS["python-acceptance"]) == expected
+    assert _runners(JOBS["verify-pypi"]) == expected
+    assert _runners(_jobs(CI)["python-distribution"]) == expected
     for job in ("python-acceptance", "verify-pypi"):
         assert "for profile in local-service mcp desktop all" in JOBS[job]
+
+
+def test_native_macos_build_runs_on_the_promised_minimum():
+    major = MACOS_MINIMUM_SYSTEM_VERSION.split(".")[0]
+
+    assert [runner for runner in _runners(JOBS["build"]) if runner.startswith("macos-")] == [
+        f"macos-{major}"
+    ]
+    assert f"macOS {major}+ (Apple Silicon)" in JOBS["release"]
+
+
+def test_macos_build_checks_the_declared_minimum_before_the_dmg():
+    job = JOBS["build"]
+    check = job.index("python packaging/check_macos_minimum.py dist/optees.app")
+
+    assert job.index("python -m PyInstaller optees.spec") < check < job.index("hdiutil create")
 
 
 def test_release_checksums_and_assets_include_python_distributions():
@@ -107,3 +132,62 @@ def test_third_party_actions_are_pinned_to_commits(workflow):
 
 def test_ci_checks_package_metadata_rendering():
     assert "twine check --strict dist-python/*" in _jobs(CI)["python-distribution"]
+
+
+NATIVE_CONSTRAINTS = "--constraint packaging/constraints-native.txt"
+QT_BINDINGS = {"PySide6", "PySide6_Essentials", "PySide6_Addons", "shiboken6"}
+
+
+def _native_pins() -> dict[str, str]:
+    text = (ROOT / "packaging/constraints-native.txt").read_text(encoding="utf-8")
+    pins = {}
+    for line in text.splitlines():
+        line = line.strip()
+        if line and not line.startswith("#"):
+            name, version = line.split("==")
+            pins[name] = version
+    return pins
+
+
+def test_native_constraints_pin_every_qt_binding_to_one_version():
+    pins = _native_pins()
+
+    assert set(pins) == QT_BINDINGS
+    assert len(set(pins.values())) == 1
+
+
+@pytest.mark.parametrize(
+    ("workflow", "expected"), [(RELEASE, 2), (CI, 4)], ids=["release", "ci"]
+)
+def test_source_tree_installs_use_the_native_constraints(workflow, expected):
+    installs = re.findall(r'pip install "\.\[[^"]*\]".*', workflow)
+
+    assert len(installs) == expected
+    for install in installs:
+        assert install.endswith(NATIVE_CONSTRAINTS), install
+
+
+def test_python_package_installs_stay_unconstrained():
+    for job in ("python-acceptance", "verify-pypi"):
+        assert NATIVE_CONSTRAINTS not in JOBS[job]
+    assert NATIVE_CONSTRAINTS not in _jobs(CI)["python-distribution"]
+
+
+@pytest.mark.parametrize(
+    "executable",
+    [
+        "dist/optees/optees --qt-startup-probe",
+        "dist/optees.app/Contents/MacOS/optees --qt-startup-probe",
+        "-FilePath 'dist\\optees\\optees.exe' `\n            -ArgumentList '--qt-startup-probe'",
+    ],
+    ids=["linux", "macos", "windows"],
+)
+def test_native_builds_prove_that_packaged_qt_starts(executable):
+    job = JOBS["build"]
+    position = job.index(executable)
+    step = job[job.rindex("- name:", 0, position):position]
+
+    assert "QT_QPA_PLATFORM: offscreen" in step
+    # A windowed build that fails may open an error dialog nobody closes.
+    assert "timeout-minutes: 5" in step
+    assert job.index("python -m PyInstaller optees.spec") < position

@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.11.1-rc.1 — release candidate
+## 0.11.1-rc.2 — prepared locally
 
 ### MILP
 
@@ -25,8 +25,14 @@
 
 ### Build and release
 
-- Build macOS artifacts on the GitHub-hosted macOS 15 runner after the
-  retirement of the macOS 14 runner. The macOS 14+ support statement is
-  verified on this candidate's DMG before the final release.
+- The macOS DMG requires macOS 26 or later on Apple silicon. The PySide6 6.12
+  binding modules it bundles are built for macOS 26; `0.11.1-rc.1` already
+  contained them while stating macOS 14+. The library, CLI, and MCP server do
+  not use Qt and keep working on older macOS through the Python package.
+- Build macOS artifacts on the GitHub-hosted macOS 26 runner. Each release
+  build checks the minimum macOS declared by every bundled binary and proves on
+  Linux, Windows, and macOS that the packaged application starts Qt.
+- Pin the Qt bindings for native builds and tests in
+  `packaging/constraints-native.txt`, so the tested Qt is the shipped Qt.
 
 No new solver backend is included.

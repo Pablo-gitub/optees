@@ -25,10 +25,11 @@ def test_python_distribution_ci_covers_supported_platforms_and_profiles():
     assert 'smoke_python_distribution.py "${profile}"' in workflow
 
 
-def test_python_distribution_ci_and_native_release_share_the_macos_runner():
+def test_python_package_runs_on_an_older_macos_than_the_native_build():
     ci = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
     release = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
 
+    assert "- os: macos-15" in ci
+    assert "- os: macos-26\n            label: macOS Apple Silicon" in release
     for workflow in (ci, release):
-        assert "- os: macos-15" in workflow
         assert "macos-14" not in workflow

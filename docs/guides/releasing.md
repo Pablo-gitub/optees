@@ -21,6 +21,17 @@ tools are intentionally separate and exactly pinned in
 `packaging/requirements-build.txt`; changing those versions requires review and
 new artifact verification on Windows, macOS, and Linux.
 
+The Qt bindings bundled into the native applications (`PySide6`,
+`PySide6_Essentials`, `PySide6_Addons`, and `shiboken6`) are pinned together in
+`packaging/constraints-native.txt`. The native build, the release quality
+gate, and every CI test job install with `--constraint` on that file, so the
+tested Qt is the shipped Qt; Python package users still resolve PySide6
+themselves. Change the pins only in a reviewed change. PySide6 records the SDK
+of its own build host as the minimum macOS of its binding modules (15.0 for
+6.11, 26.0 for 6.12), so a new version can raise the minimum without notice:
+the macOS gate below rejects it until the promised minimum is raised
+deliberately or the previous pin is kept.
+
 SciPy is currently constrained to the validated `>=1.16,<1.18` series. With
 SciPy 1.18, the pinned PyInstaller toolchain produced a Linux bundle whose
 frozen HiGHS backend failed its packaged health check. Do not remove or widen
@@ -67,6 +78,8 @@ python -m pip install "build>=1.2,<2" "twine>=6.1,<7"
 python -m build --wheel --sdist --outdir dist-python
 python packaging/validate_python_distribution.py dist-python --rebuild-sdist
 python -m twine check --strict dist-python/*
+python -m pip install ".[desktop,plot,local-service,mcp]" \
+  --constraint packaging/constraints-native.txt
 python -m pip install --requirement packaging/requirements-build.txt
 python -m PyInstaller optees.spec --noconfirm --clean
 ```
@@ -89,17 +102,29 @@ version in `src/optees/__init__.py`; candidate identity remains available in
 `CFBundleGetInfoString` and in the application. The command also verifies that
 PyInstaller bundles the JSON locales and the Modeling Assistant icon.
 
-Release builds run on the GitHub-hosted `macos-15` arm64 runner since the
-`macos-14` runner was retired. The published "macOS 14+" support statement is
-therefore unverified for the first DMG built there: before promoting that
-release, inspect the minimum macOS declared by the bundled Mach-O executables
-and libraries (`minos` in `LC_BUILD_VERSION`, shown by `otool -l`) and either
-confirm that none exceeds 14.0 or update the support statement in this guide
-and in the release notes.
+The DMG supports macOS 26 or later on Apple silicon. The value is
+`MACOS_MINIMUM_SYSTEM_VERSION` in `src/optees/core/build_metadata.py`, which
+also sets `LSMinimumSystemVersion`. Release builds run on the GitHub-hosted
+`macos-26` arm64 runner, the oldest promised system, and run:
 
-For a local smoke launch without opening a visible desktop window, use a
-short-lived offscreen process only as an additional diagnostic. The normal
-manual acceptance test remains launching the generated `.app` on macOS.
+```bash
+python packaging/check_macos_minimum.py dist/optees.app
+```
+
+The check reads the minimum macOS declared by every Mach-O slice in the bundle
+(`minos` in `LC_BUILD_VERSION` or `LC_VERSION_MIN_MACOSX`). It fails when a
+slice declares a newer minimum or none, or when `Info.plist` differs, and
+prints the count per declared minimum as release evidence. Raising the
+minimum means changing that constant, the release notes in `release.yml`,
+this guide, and the build runner together; the workflow contract tests
+enforce the link between the constant, the runner, and the release notes.
+
+Each native build also runs the packaged application with
+`--qt-startup-probe` and `QT_QPA_PLATFORM=offscreen`: it creates the Qt
+application, builds the main window without showing it, prints the Qt version,
+and exits. Use the same command for a local check without a visible window;
+the normal manual acceptance test remains launching the generated `.app` on
+macOS.
 
 ### Windows OR-Tools integrity
 
@@ -157,7 +182,7 @@ Pushing the tag starts `.github/workflows/release.yml`. The workflow builds:
 
 | Platform | Artifact |
 | --- | --- |
-| macOS 14+ Apple Silicon | `optees-macos-arm64.dmg` |
+| macOS 26+ Apple Silicon | `optees-macos-arm64.dmg` |
 | Windows x64 | `optees-windows-x64-setup.exe` |
 | Windows x64, portable | `optees-windows-x64-portable.zip` |
 | Ubuntu/Debian x86_64 | `optees-linux-x86_64.deb` |

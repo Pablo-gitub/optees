@@ -41,7 +41,7 @@ jobs:
       - name: Install test dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install ".[plot,local-service,test]"
+          python -m pip install ".[plot,local-service,test]" --constraint packaging/constraints-native.txt
 
       - name: Validate release tag against application version
         shell: bash
@@ -71,7 +71,7 @@ jobs:
             label: Windows (x64)
             artifact: optees-windows-x64-setup.exe
 
-          - os: macos-15
+          - os: macos-26
             label: macOS Apple Silicon
             artifact: optees-macos-arm64.dmg
 
@@ -104,7 +104,7 @@ jobs:
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install ".[desktop,plot,local-service,mcp]"
+          python -m pip install ".[desktop,plot,local-service,mcp]" --constraint packaging/constraints-native.txt
           python -m pip install --requirement packaging/requirements-build.txt
 
       - name: Report packaging toolchain
@@ -115,6 +115,10 @@ jobs:
       # ── Build ─────────────────────────────────────────────────────────────
       - name: Build with PyInstaller
         run: python -m PyInstaller optees.spec --noconfirm
+
+      - name: Check declared macOS minimum (macOS)
+        if: runner.os == 'macOS'
+        run: python packaging/check_macos_minimum.py dist/optees.app
 
       - name: Smoke test packaged update HTTPS (Linux)
         if: runner.os == 'Linux'
@@ -141,6 +145,36 @@ jobs:
             -PassThru
           if ($process.ExitCode -ne 0) {
             throw "Packaged update HTTPS probe failed with exit code $($process.ExitCode)."
+          }
+
+      - name: Smoke test packaged Qt startup (Linux)
+        if: runner.os == 'Linux'
+        timeout-minutes: 5
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: dist/optees/optees --qt-startup-probe
+
+      - name: Smoke test packaged Qt startup (macOS)
+        if: runner.os == 'macOS'
+        timeout-minutes: 5
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: dist/optees.app/Contents/MacOS/optees --qt-startup-probe
+
+      - name: Smoke test packaged Qt startup (Windows)
+        if: runner.os == 'Windows'
+        timeout-minutes: 5
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          $process = Start-Process `
+            -FilePath 'dist\optees\optees.exe' `
+            -ArgumentList '--qt-startup-probe' `
+            -Wait `
+            -PassThru
+          if ($process.ExitCode -ne 0) {
+            throw "Packaged Qt startup probe failed with exit code $($process.ExitCode)."
           }
 
       - name: Smoke test packaged MCP companion (Linux)
@@ -761,20 +795,30 @@ jobs:
             - Optees is published on PyPI as `optees`: a headless core without
               Qt, plus `mcp`, `local-service`, `plot`, and `desktop` extras.
               The wheel and source distribution below are the PyPI files.
-            - macOS artifacts are built on the GitHub-hosted macOS 15 runner.
+            - The macOS app now requires macOS 26 or later: its Qt libraries
+              are built for macOS 26. Every Mac with Apple silicon can run
+              macOS 26. On an older macOS, the Python package (see below)
+              still provides the library, CLI, and MCP server, which do not
+              use Qt.
+            - macOS artifacts are built and tested on the GitHub-hosted
+              macOS 26 runner, and each release build checks that no bundled
+              binary requires a newer macOS than the one stated here.
 
             ### Downloads
 
             | Platform | File | Notes |
             |---|---|---|
-            | macOS 14+ (Apple Silicon) | `optees-macos-arm64.dmg` | Open DMG → drag `optees.app` to Applications |
+            | macOS 26+ (Apple Silicon) | `optees-macos-arm64.dmg` | Open DMG → drag `optees.app` to Applications |
             | Windows 10/11 (x64) | `optees-windows-x64-setup.exe` | Per-user installer; no administrator privileges required |
             | Windows 10/11 (x64, portable) | `optees-windows-x64-portable.zip` | Unzip and run `optees.exe`; no installation or automatic replacement |
             | Ubuntu/Debian (x86_64) | `optees-linux-x86_64.deb` | Native package with GNOME desktop integration |
             | Linux (x86_64, portable) | `optees-linux-x86_64.AppImage` | Portable fallback; see instructions below |
 
             ### macOS
-            Open the DMG and drag `optees.app` to `Applications`.
+            Requires macOS 26 or later on Apple silicon; older versions show a
+            "requires a newer version of macOS" message. If the desktop
+            updater offers this release on an older macOS, keep your current
+            version. Open the DMG and drag `optees.app` to `Applications`.
             Official release artifacts are Developer ID signed and notarized
             when the repository has Apple signing secrets configured.
             Contributor/test builds without those secrets are ad-hoc signed and
@@ -809,6 +853,8 @@ jobs:
             pip install "optees[mcp]"     # MCP stdio server for local agents
             ```
             Release candidates are published to PyPI as pre-releases.
+            The library, CLI, and MCP server do not use Qt, so the macOS 26
+            minimum of the DMG does not apply to them.
 
           files: artifacts/*
           draft: false
