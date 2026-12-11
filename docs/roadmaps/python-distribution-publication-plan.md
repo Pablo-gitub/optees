@@ -3,8 +3,7 @@
 ## Work Unit
 
 - **ID:** `DIST-PUBLISH`
-- **State:** implemented locally; awaiting remote CI and the first
-  release-candidate evidence
+- **State:** completed; gate passed by release candidate `v0.11.1-rc.1`
 - **Type:** release pipeline, package metadata, and release procedure
 - **Parent roadmap:** `python-package-and-headless-distribution.md`, Phase 3
 - **Contract:** `../contracts/python-distribution-profiles.md`
@@ -176,6 +175,32 @@ results:
 **Gate `DIST-PUBLISH`:** passed when this evidence is recorded for the first
 release candidate. The first final release repeats steps 1 to 4 as
 confirmation.
+
+## Gate Evidence
+
+Recorded on 2026-12-11 for tag `v0.11.1-rc.1` on commit `9ad980f`, release run
+`48686875789`. CI runs `48666669282` on the branch and `48679528697` on `main`
+passed beforehand.
+
+1. After the tests, native builds, Python acceptance on three platforms, and
+   the pre-release GitHub Release passed, the run held a pending deployment for
+   environment `pypi` with reviewer `Pablo-gitub`. `Publish to PyPI` ran only
+   after the user approved it.
+2. PyPI lists `optees 0.11.1rc1` as the only version of the project, with
+   `optees-0.11.1rc1-py3-none-any.whl` and `optees-0.11.1rc1.tar.gz`. Each
+   file carries one provenance attestation naming repository
+   `Pablo-gitub/optees`, workflow `release.yml`, and environment `pypi`.
+3. Both PyPI SHA-256 digests equal the `SHA256SUMS` entries of the GitHub
+   Release: checked by `verify-pypi` on Linux and independently from the
+   PyPI JSON API.
+4. `verify-pypi` installed the core, local-service, MCP, desktop, and combined
+   profiles from `pypi.org` and passed their smoke on Linux x86-64, Windows
+   x64, and macOS 15 arm64.
+5. The GitHub `releases/latest` endpoint used by the desktop updater still
+   returns `v0.11.0`, so the pre-release is not offered as an update.
+
+Still open outside this gate: the "macOS 14+" check of the first DMG built on
+`macos-15`, required by `docs/guides/releasing.md` before the final release.
 
 ## Stop Conditions
 

@@ -6,10 +6,10 @@
 - **Workstream:** `DIST-PY`
 - **Evidence source:** operational use of the Classification capability from
   Python, the CLI, and a native Optees installation
-- **Current limitation:** Python distributions are not published as release
-  assets or on PyPI, and native packages omit `optees-cli`
-- **Current gate:** `DIST-PY-C` and `DIST-PY-W` completed; `DIST-PUBLISH` is
-  the next authorized boundary, selected ahead of `DIST-CLI`
+- **Current limitation:** native packages omit `optees-cli`, and the
+  installation documentation of `DIST-DOC` is not written
+- **Current gate:** `DIST-PY-C`, `DIST-PY-W`, and `DIST-PUBLISH` completed; no
+  next boundary is selected yet
 - **Contract:** `docs/contracts/python-distribution-profiles.md`
 - **Related roadmap:** `native-distribution.md`
 
@@ -128,26 +128,30 @@ from every supported native package.
 ## Phase 3 — Release Assets And PyPI Decision (`DIST-PUBLISH`)
 
 Detailed work unit: `python-distribution-publication-plan.md`. It records the
-name audit, the pending publisher, and the verified `pypi` environment; the
-items below stay open until the implementation and release-candidate evidence
-satisfy them.
+name audit, the trusted publisher, the verified `pypi` environment, and the
+release-candidate evidence.
 
-- [ ] Attach wheel and source distribution to a release only after the tagged
+- [x] Attach wheel and source distribution to a release only after the tagged
   commit passes Python-distribution acceptance.
-- [ ] Add their hashes to the release checksum inventory.
-- [ ] Verify installation by downloading the published assets rather than
+- [x] Add their hashes to the release checksum inventory.
+- [x] Verify installation by downloading the published assets rather than
   reusing local build output.
-- [ ] Audit ownership and possible naming confusion before reserving or using
+- [x] Audit ownership and possible naming confusion before reserving or using
   the `optees` PyPI project name.
-- [ ] Configure PyPI Trusted Publishing with a narrowly scoped release
+- [x] Configure PyPI Trusted Publishing with a narrowly scoped release
   environment; do not store long-lived upload tokens in the repository.
-- [ ] Publish a release candidate first and verify version, metadata, files,
+- [x] Publish a release candidate first and verify version, metadata, files,
   dependencies, CLI entry points, and import behavior from the index.
 - [x] Document yank and recovery behavior without reusing or silently replacing
   an immutable version.
 
 **Gate `DIST-PUBLISH`:** GitHub assets are reproducible and verified; PyPI is
 optional until the separate ownership and trusted-publishing gate passes.
+
+**Gate state:** completed by release candidate `v0.11.1-rc.1` (release run
+`48686875789`): `optees 0.11.1rc1` is on PyPI with provenance, its hashes match
+the GitHub Release, and installs from the index passed on Linux, Windows, and
+macOS.
 
 ## Phase 4 — Documentation And Handoff (`DIST-DOC`)
 

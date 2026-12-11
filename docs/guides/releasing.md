@@ -185,8 +185,8 @@ configure a local MCP client against the packaged entry point and run
 ### Python package publication
 
 The work unit is `docs/roadmaps/python-distribution-publication-plan.md`. This
-path has not yet run for a real tag; the first release candidate provides the
-`DIST-PUBLISH` gate evidence. The same tag also publishes the Python package:
+path first ran for `v0.11.1-rc.1`, whose evidence is recorded there. The same
+tag also publishes the Python package:
 
 1. `python-build` builds the wheel and source distribution once, validates
    them against the tag, rebuilds the wheel from the source distribution, and
