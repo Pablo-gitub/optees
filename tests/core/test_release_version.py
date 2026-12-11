@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import pytest
+from optees import __version__
 
 from optees.core.release_version import (
     display_release_version,
@@ -29,8 +30,8 @@ def test_release_version_rejects_unsupported_notation(value):
 
 
 def test_release_tag_cli_accepts_current_release(capsys):
-    assert main(["v0.11.0"]) == 0
-    assert "matches Optees 0.11.0" in capsys.readouterr().out
+    assert main([f"v{__version__}"]) == 0
+    assert f"matches Optees {__version__}" in capsys.readouterr().out
 
 
 def test_release_tag_cli_rejects_mismatch(capsys):

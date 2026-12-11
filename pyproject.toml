@@ -1,33 +1,88 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "optees"
 dynamic = ["version"]
+description = "Local optimization workbench and solver platform with versioned CLI, REST, and MCP interfaces."
+readme = {file = "packaging/pypi/README.md", content-type = "text/markdown"}
 requires-python = ">=3.12"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{name = "Paolo Pietrelli"}]
+keywords = [
+    "optimization",
+    "linear-programming",
+    "mixed-integer-programming",
+    "quadratic-programming",
+    "forecasting",
+    "operations-research",
+    "solver",
+    "mcp",
+]
+classifiers = [
+    "Intended Audience :: Developers",
+    "Intended Audience :: Education",
+    "Intended Audience :: Science/Research",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Mathematics",
+]
 dependencies = [
-    "certifi>=2025.1.31",
-    "PySide6",
     "numpy",
     "scipy>=1.16,<1.18",
     "statsmodels>=0.14.6,<0.15",
     "ortools",
     "osqp>=0.6.3,<1",
-    "markdown",
 ]
+
+[project.urls]
+Homepage = "https://optees.it"
+Documentation = "https://github.com/Pablo-gitub/optees/blob/main/docs/README.md"
+Source = "https://github.com/Pablo-gitub/optees"
+Issues = "https://github.com/Pablo-gitub/optees/issues"
+Changelog = "https://github.com/Pablo-gitub/optees/blob/main/docs/reference/changelog.md"
 
 [project.optional-dependencies]
 plot = ["matplotlib"]
+desktop = [
+    "certifi>=2025.1.31",
+    "markdown",
+    "matplotlib",
+    "PySide6",
+]
 local-service = [
     "fastapi>=0.115,<1",
+    "matplotlib",
     "pydantic>=2.9,<3",
     "uvicorn>=0.34,<1",
 ]
-mcp = ["mcp>=1.27,<2"]
-test = [
-    "httpx>=0.28,<1",
+mcp = [
+    "matplotlib",
     "mcp>=1.27,<2",
+    "pydantic>=2.9,<3",
+]
+all = [
+    "certifi>=2025.1.31",
+    "fastapi>=0.115,<1",
+    "markdown",
+    "matplotlib",
+    "mcp>=1.27,<2",
+    "pydantic>=2.9,<3",
+    "PySide6",
+    "uvicorn>=0.34,<1",
+]
+test = [
+    "certifi>=2025.1.31",
+    "httpx>=0.28,<1",
+    "markdown",
+    "mcp>=1.27,<2",
+    "PySide6",
     "pytest>=8,<9",
     "pytest-qt>=4.5,<5",
     "pytest-timeout>=2.4,<3",
@@ -44,10 +99,11 @@ optees = "optees.main:main"
 optees-cli = "optees.cli:main"
 optees-server = "optees.local_server:main"
 optees-ollama-chat = "optees.ollama_chat:main"
-optees-mcp = "optees.mcp_server:main"
+optees-mcp = "optees.mcp_entrypoint:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
+include-package-data = false
 
 [tool.setuptools.dynamic]
 version = {attr = "optees.__version__"}
@@ -56,7 +112,18 @@ version = {attr = "optees.__version__"}
 where = ["src"]
 
 [tool.setuptools.package-data]
-"optees.assets" = ["**/*"]
+"optees.assets" = [
+    "**/*.icns",
+    "**/*.ico",
+    "**/*.json",
+    "**/*.md",
+    "**/*.png",
+    "**/*.svg",
+    "**/*.typst",
+]
+
+[tool.setuptools.exclude-package-data]
+"optees.assets" = ["__pycache__/*", "*/__pycache__/*", "*.pyc", "*/*.pyc"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

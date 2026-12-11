@@ -8,7 +8,7 @@ on:
       - 'v[0-9]*.[0-9]*.[0-9]*'
 
 permissions:
-  contents: write   # needed to create the GitHub Release
+  contents: read    # jobs that publish request narrower extra rights below
 
 # ---------------------------------------------------------------------------
 # Build job — runs in parallel on all three platforms
@@ -71,7 +71,7 @@ jobs:
             label: Windows (x64)
             artifact: optees-windows-x64-setup.exe
 
-          - os: macos-14
+          - os: macos-15
             label: macOS Apple Silicon
             artifact: optees-macos-arm64.dmg
 
@@ -104,7 +104,7 @@ jobs:
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install ".[plot,local-service,mcp]"
+          python -m pip install ".[desktop,plot,local-service,mcp]"
           python -m pip install --requirement packaging/requirements-build.txt
 
       - name: Report packaging toolchain
@@ -634,12 +634,104 @@ jobs:
           path: optees-linux-x86_64.deb
 
 # ---------------------------------------------------------------------------
-# Release job — runs after all builds succeed
+# Python distributions — built once; the same files are tested and published
+# ---------------------------------------------------------------------------
+  python-build:
+    name: Build Python distributions
+    needs: quality-gate
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout tagged commit
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: Build wheel and source distribution
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "build>=1.2,<2" "twine>=6.1,<7"
+          python -m build --wheel --sdist --outdir dist-python
+
+      - name: Validate artifacts against the release tag
+        shell: bash
+        run: >-
+          python packaging/validate_python_distribution.py
+          dist-python --rebuild-sdist --expected-version "${GITHUB_REF_NAME}"
+
+      - name: Check package metadata rendering
+        shell: bash
+        run: python -m twine check --strict dist-python/*
+
+      - name: Upload Python distributions
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: python-distributions
+          path: dist-python/
+          if-no-files-found: error
+
+  python-acceptance:
+    name: Python acceptance · ${{ matrix.label }}
+    needs: python-build
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            label: Linux x86-64
+          - os: windows-latest
+            label: Windows x64
+          - os: macos-15
+            label: macOS arm64
+    steps:
+      - name: Checkout tagged commit
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: Download Python distributions
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: python-distributions
+          path: dist-python/
+
+      - name: Exercise isolated installation profiles
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          wheel=$(ls dist-python/optees-*.whl)
+          python -m pip install "${wheel}"
+          python packaging/smoke_python_distribution.py core
+          for profile in local-service mcp desktop all; do
+            environment=".venv-${profile}"
+            python -m venv --system-site-packages "${environment}"
+            if [[ "${RUNNER_OS}" == "Windows" ]]; then
+              profile_python="${environment}/Scripts/python.exe"
+            else
+              profile_python="${environment}/bin/python"
+            fi
+            "${profile_python}" -m pip install "${wheel}[${profile}]"
+            "${profile_python}" packaging/smoke_python_distribution.py "${profile}"
+          done
+
+# ---------------------------------------------------------------------------
+# Release job — runs after all native builds and Python acceptance succeed
 # ---------------------------------------------------------------------------
   release:
     name: Create GitHub Release
-    needs: build
+    needs: [build, python-acceptance]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # needed to create the GitHub Release
 
     steps:
       - name: Download all build artifacts
@@ -711,6 +803,16 @@ jobs:
             ```
             If the app fails to start, install: `sudo apt install libgl1 libegl1`
 
+            ### Python package
+            The attached wheel (`optees-*.whl`) and source distribution
+            (`optees-*.tar.gz`) are the files published to
+            [PyPI](https://pypi.org/project/optees/) after release approval.
+            ```bash
+            pip install optees            # headless library and CLI
+            pip install "optees[mcp]"     # MCP stdio server for local agents
+            ```
+            Release candidates are published to PyPI as pre-releases.
+
           files: artifacts/*
           draft: false
           prerelease: >-
@@ -720,3 +822,100 @@ jobs:
               contains(github.ref_name, 'rc')
             }}
           generate_release_notes: false
+
+# ---------------------------------------------------------------------------
+# PyPI publication — Trusted Publishing after approval in environment "pypi"
+# ---------------------------------------------------------------------------
+  publish-pypi:
+    name: Publish to PyPI
+    needs: release
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/optees/
+    permissions:
+      id-token: write   # short-lived OIDC identity for Trusted Publishing only
+
+    steps:
+      - name: Download Python distributions
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: python-distributions
+          path: dist/
+
+      - name: Upload through Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          skip-existing: true
+
+# ---------------------------------------------------------------------------
+# Index verification — published hashes and clean installs from PyPI
+# ---------------------------------------------------------------------------
+  verify-pypi:
+    name: Verify PyPI · ${{ matrix.label }}
+    needs: publish-pypi
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            label: Linux x86-64
+          - os: windows-latest
+            label: Windows x64
+          - os: macos-15
+            label: macOS arm64
+    steps:
+      - name: Checkout tagged commit
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+
+      - name: Resolve the published version
+        id: version
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip "packaging>=24"
+          echo "pypi=$(python packaging/verify_pypi_release.py "${GITHUB_REF_NAME}" --print-version)" >> "${GITHUB_OUTPUT}"
+
+      - name: Compare PyPI files with the release checksums
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" \
+            --pattern SHA256SUMS --dir release-assets
+          python packaging/verify_pypi_release.py "${GITHUB_REF_NAME}" \
+            --checksums release-assets/SHA256SUMS
+
+      - name: Install every profile from PyPI
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.pypi }}
+        run: |
+          pypi_install() {
+            for attempt in 1 2 3 4 5; do
+              "$@" && return 0
+              echo "PyPI install attempt ${attempt} failed; retrying."
+              sleep 30
+            done
+            return 1
+          }
+          index="--index-url https://pypi.org/simple --no-cache-dir"
+          pypi_install python -m pip install ${index} "optees==${VERSION}"
+          python packaging/smoke_python_distribution.py core
+          for profile in local-service mcp desktop all; do
+            environment=".venv-${profile}"
+            python -m venv --system-site-packages "${environment}"
+            if [[ "${RUNNER_OS}" == "Windows" ]]; then
+              profile_python="${environment}/Scripts/python.exe"
+            else
+              profile_python="${environment}/bin/python"
+            fi
+            pypi_install "${profile_python}" -m pip install ${index} "optees[${profile}]==${VERSION}"
+            "${profile_python}" packaging/smoke_python_distribution.py "${profile}"
+          done

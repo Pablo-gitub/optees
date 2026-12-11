@@ -2186,7 +2186,8 @@ def _milp_input_schema() -> dict:
                 "type": ["object", "null"],
                 "properties": {
                     "time_limit": number_or_null,
-                    "mip_gap": number_or_null,
+                    "mip_gap": {"type": ["number", "null"], "minimum": 0},
+                    "mip_abs_gap": {"type": ["number", "null"], "minimum": 0},
                 },
             },
         },

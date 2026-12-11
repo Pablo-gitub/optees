@@ -21,26 +21,26 @@ class MILPController(QObject):
     """
 
     # Variables
-    variables_changed = Signal(list)                # List[MILPVariable]
-    variable_updated = Signal(int, str)             # (index, new_label)
-    integrality_updated = Signal(int, str)          # (index, "C" | "I" | "B")
-    bounds_changed = Signal(list)                   # List[Tuple[lb, ub]]
-    bound_updated = Signal(int, object, object)     # (index, lb, ub)
+    variables_changed = Signal(list)  # List[MILPVariable]
+    variable_updated = Signal(int, str)  # (index, new_label)
+    integrality_updated = Signal(int, str)  # (index, "C" | "I" | "B")
+    bounds_changed = Signal(list)  # List[Tuple[lb, ub]]
+    bound_updated = Signal(int, object, object)  # (index, lb, ub)
 
     # Objective
-    objective_changed = Signal(object)              # Objective snapshot
-    objective_sense_changed = Signal(str)           # "min" | "max"
-    objective_coef_updated = Signal(int, object)    # (index, float|None)
-    objective_offset_changed = Signal(object)       # float|None
+    objective_changed = Signal(object)  # Objective snapshot
+    objective_sense_changed = Signal(str)  # "min" | "max"
+    objective_coef_updated = Signal(int, object)  # (index, float|None)
+    objective_offset_changed = Signal(object)  # float|None
 
     # Constraints
-    constraints_changed = Signal(list)              # List[Constraint] snapshot
+    constraints_changed = Signal(list)  # List[Constraint] snapshot
     constraint_coef_updated = Signal(int, int, object)
     constraint_rel_updated = Signal(int, str)
     constraint_rhs_updated = Signal(int, object)
 
     # Solver options
-    solver_options_changed = Signal(object, object) # (time_limit, mip_gap)
+    solver_options_changed = Signal(object, object)  # (time_limit, mip_gap)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -194,7 +194,9 @@ class MILPController(QObject):
         mip_gap: Optional[float] = None,
     ) -> None:
         before = self._model
-        self._model = self._model.with_solver_options(time_limit=time_limit, mip_gap=mip_gap)
+        self._model = self._model.with_solver_options(
+            time_limit=time_limit, mip_gap=mip_gap, mip_abs_gap=self._model.mip_abs_gap
+        )
         if self._model is not before:
             self.solver_options_changed.emit(self._model.time_limit, self._model.mip_gap)
 

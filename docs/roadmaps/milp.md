@@ -60,6 +60,13 @@ gia' implementato da cio' che resta da completare.
 
 ## Parzialmente fatto
 
+- [x] MILP absolute-gap hardening: CP-SAT native absolute tolerance, CBC
+  relative tolerance, explicit requested/applied diagnostics, unsupported CBC
+  warning, offset-consistent bounds, and mutation/import/export preservation.
+  Verified: 78 focused MILP/version tests (including offscreen presentation) passed.
+  Contract: `../contracts/milp-gap-options.md`. T-008 CBC timing evidence remains
+  pending; no new backend or desktop widget is authorized by this work unit.
+
 - [ ] Solution view MILP dedicata.
 
   Oggi la pagina risultati riusa `LPSolutionView`. Funziona per stato, valore
