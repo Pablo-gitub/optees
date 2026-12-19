@@ -12,6 +12,15 @@
 - Release notes and the release guide describe the macOS first-launch step
   as **Open Anyway** in Privacy & Security; Control-click **Open** no longer
   works on macOS 15 and later.
+- Native builds keep Matplotlib's font cache between starts instead of
+  rebuilding it in every process, which made each packaged `optees-mcp`
+  start take about 17 seconds on macOS. An Optees runtime hook replaces
+  PyInstaller's `pyi_rth_mplconfig` and uses a per-user cache directory keyed
+  by the application version and bundle location: `~/Library/Caches/Optees`,
+  `%LOCALAPPDATA%\Optees`, or `$XDG_CACHE_HOME/optees` (default
+  `~/.cache/optees`), under `matplotlib`. An `MPLCONFIGDIR` set in the
+  environment is respected. AppImage launches, translocated macOS apps, and
+  unwritable cache directories keep the previous temporary directory.
 
 ## 0.11.1-rc.2 — release candidate
 

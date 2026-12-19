@@ -80,6 +80,15 @@ No URL or bearer token is required. The MCP client launches the process and
 owns its stdin/stdout channel. Do not paste the REST authorization token into
 this configuration.
 
+The first start of a newly installed or updated native release builds
+Matplotlib's font cache and can take tens of seconds; later starts reuse it.
+Native releases keep this cache in a `matplotlib` folder under
+`~/Library/Caches/Optees` on macOS, `%LOCALAPPDATA%\Optees` on Windows, and
+`$XDG_CACHE_HOME/optees` (default `~/.cache/optees`) on Linux, unless
+`MPLCONFIGDIR` is set. The Linux AppImage is mounted at a new path on every
+launch, so each AppImage start rebuilds the cache; use the `.deb` where a
+client has a short startup timeout.
+
 For shared agent setup, tested Claude Desktop and Cowork steps, Ollama launch
 instructions, future OpenAI GPT validation, and example runs, see the
 [agent service configuration guide](../agent-service-configuration.md).

@@ -1,0 +1,3 @@
+{
+    'matplotlib': ['pyi_rth_optees_mplconfig.py'],
+}

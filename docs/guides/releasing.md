@@ -159,6 +159,18 @@ each platform because the first frozen Matplotlib import may build its font
 cache. It still fails immediately when the process exits before becoming
 healthy, so a crash is not mistaken for a slow initialization.
 
+Only that first start should pay this cost. `optees.spec` adds
+`packaging/pyinstaller/hooks` to `hookspath`; its `rthooks.dat` replaces
+PyInstaller's `pyi_rth_mplconfig.py`, which gives every process a new
+temporary `MPLCONFIGDIR`, with `pyi_rth_optees_mplconfig.py`. The replacement
+keeps the cache under `matplotlib/<version>-<bundle hash>` in the per-user
+Optees cache directory (`src/optees/core/matplotlib_cache.py`). PyInstaller
+logs that it skips its own Matplotlib runtime hook; that warning is expected,
+and the spec fails the build if the replacement is not the hook in use. To
+check a local build, run `packaging/smoke_mcp.py` twice against the packaged
+`optees-mcp`: only the first run may print "Matplotlib is building the font
+cache".
+
 Expected installed entry points are:
 
 - Windows: `optees-mcp.exe` beside `optees.exe`;

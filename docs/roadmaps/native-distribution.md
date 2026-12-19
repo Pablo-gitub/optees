@@ -205,7 +205,13 @@ uninstall without leaving application binaries behind.
   release candidate.
 - [ ] Persist Matplotlib's font cache for packaged entry points. PyInstaller's
   runtime hook gives every process a new `MPLCONFIGDIR`, so each packaged
-  `optees-mcp` start rebuilds the cache (about 17 seconds on macOS).
+  `optees-mcp` start rebuilds the cache (about 17 seconds on macOS). An
+  Optees runtime hook now replaces it with a per-user cache keyed by version
+  and bundle location, respects an explicit `MPLCONFIGDIR`, and keeps the
+  temporary directory for AppImage, translocated, or unwritable locations. A
+  local macOS build started `optees-mcp` in about 2.6 seconds once the cache
+  existed. Confirm on the Windows, macOS, and Linux builds of the next release
+  candidate.
 
 **Acceptance tests:** clean-account installation, first launch with quarantine
 attributes, manual update over an older version, local-service startup, one
