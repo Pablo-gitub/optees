@@ -9,6 +9,9 @@
   marked background-only because it also contains the console `optees-mcp`
   companion. The release build now fails if `Info.plist` hides the
   application.
+- Release notes and the release guide describe the macOS first-launch step
+  as **Open Anyway** in Privacy & Security; Control-click **Open** no longer
+  works on macOS 15 and later.
 
 ## 0.11.1-rc.2 — release candidate
 

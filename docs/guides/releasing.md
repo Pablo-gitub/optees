@@ -282,8 +282,9 @@ structured backend diagnostic rather than a generic failure.
 
 When the Apple Developer ID and notarization secrets are configured, the macOS
 workflow signs, notarizes, staples, and verifies the `.app`. Without them, it
-ad-hoc signs the bundle; Gatekeeper may require right-clicking the application
-and choosing **Open**.
+ad-hoc signs the bundle, and Gatekeeper blocks its first launch. Since macOS 15
+Control-click **Open** no longer bypasses this: after **Done**, open **System
+Settings → Privacy & Security** and choose **Open Anyway** for Optees.
 
 The updater downloads and checksum-verifies the release artifact, opens it with
 the operating system, and then closes Optees. On Windows, the preferred artifact
