@@ -22,6 +22,12 @@ def test_macos_bundle_metadata_uses_the_application_version():
     assert metadata["LSMinimumSystemVersion"] == MACOS_MINIMUM_SYSTEM_VERSION
 
 
+def test_macos_bundle_stays_a_regular_application():
+    # optees-mcp is a console executable collected after the GUI; without an
+    # explicit value PyInstaller would mark the whole bundle background-only.
+    assert macos_info_plist()["LSBackgroundOnly"] is False
+
+
 def test_macos_minimum_is_the_supported_release_floor():
     assert MACOS_MINIMUM_SYSTEM_VERSION == "26.0"
 

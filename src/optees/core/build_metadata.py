@@ -35,6 +35,10 @@ def macos_info_plist() -> dict[str, Any]:
         "NSPrincipalClass": "NSApplication",
         "NSAppleScriptEnabled": False,
         "LSMinimumSystemVersion": MACOS_MINIMUM_SYSTEM_VERSION,
+        # The bundle inherits ``console`` from the last collected executable,
+        # the optees-mcp companion, and PyInstaller then marks the whole app
+        # background-only: no Dock icon, app switcher entry, or menu bar.
+        "LSBackgroundOnly": False,
     }
 
 

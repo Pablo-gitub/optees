@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Build and release
+
+- The macOS application is a regular application again, with a Dock icon,
+  an app switcher entry, and a menu bar. Since `0.9.0` the bundle had been
+  marked background-only because it also contains the console `optees-mcp`
+  companion. The release build now fails if `Info.plist` hides the
+  application.
+
 ## 0.11.1-rc.2 — release candidate
 
 ### MILP

@@ -3,7 +3,9 @@
 Every Mach-O slice in the bundle declares the oldest macOS it was built for,
 in ``LC_BUILD_VERSION`` or the older ``LC_VERSION_MIN_MACOSX`` load command.
 The bundle may not promise less than the highest of those declarations, and
-its ``Info.plist`` must state exactly the promised minimum.
+its ``Info.plist`` must state exactly the promised minimum. The ``Info.plist``
+must also leave the application visible to the user: PyInstaller marks a
+bundle background-only when a console executable is collected last.
 
 Usage::
 
@@ -34,6 +36,8 @@ PLATFORM_MACOS = 1
 # Java class files share FAT_MAGIC; their version field reads as a large count.
 MAX_FAT_ARCHITECTURES = 16
 CPU_NAMES = {0x01000007: "x86_64", 0x0100000C: "arm64"}
+# Launch Services keys that hide an application from the Dock and app switcher.
+HIDDEN_APPLICATION_KEYS = ("LSBackgroundOnly", "LSUIElement")
 
 Version = tuple[int, int, int]
 
@@ -184,13 +188,26 @@ def check_bundle(bundle: Path, minimum: Version) -> Report:
         report.problems.append("Contents/Info.plist is missing")
     else:
         with plist_path.open("rb") as stream:
-            declared = plistlib.load(stream).get("LSMinimumSystemVersion")
+            plist = plistlib.load(stream)
+        declared = plist.get("LSMinimumSystemVersion")
         expected = format_version(minimum)
         if not isinstance(declared, str) or parse_version(declared) != minimum:
             report.problems.append(
                 f"Info.plist LSMinimumSystemVersion is {declared!r}, expected {expected!r}"
             )
+        for key in HIDDEN_APPLICATION_KEYS:
+            if _plist_true(plist.get(key)):
+                report.problems.append(
+                    f"Info.plist {key} is {plist[key]!r}; the application would have "
+                    "no Dock icon, app switcher entry, or menu bar"
+                )
     return report
+
+
+def _plist_true(value: object) -> bool:
+    if isinstance(value, str):
+        return value.strip().lower() in {"1", "true", "yes"}
+    return bool(value)
 
 
 def _promised_minimum() -> str:
