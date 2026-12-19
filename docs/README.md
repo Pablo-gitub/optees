@@ -42,6 +42,8 @@ changes.
 ## Evidence And Audits
 
 - [Agent benchmark protocol](evidence/agent-benchmarks.md)
+- [Python package manual acceptance](evidence/python-package-manual-acceptance.md):
+  installs of the published package checked on physical machines.
 - Historical audits are indexed in the [archive](archive/README.md); they are
   provenance snapshots, not current product truth.
 

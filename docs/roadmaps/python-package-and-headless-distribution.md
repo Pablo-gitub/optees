@@ -151,7 +151,9 @@ optional until the separate ownership and trusted-publishing gate passes.
 **Gate state:** completed by release candidate `v0.11.1-rc.1` (release run
 `48686875789`): `optees 0.11.1rc1` is on PyPI with provenance, its hashes match
 the GitHub Release, and installs from the index passed on Linux, Windows, and
-macOS.
+macOS. A manual install of `0.11.1rc2` on a physical macOS 26 arm64 machine,
+including an MCP client session, is recorded in
+[Python package manual acceptance](../evidence/python-package-manual-acceptance.md).
 
 ## Phase 4 — Documentation And Handoff (`DIST-DOC`)
 
