@@ -22,6 +22,13 @@
   environment is respected. AppImage launches, translocated macOS apps, and
   unwritable cache directories keep the previous temporary directory.
 
+### Python package
+
+- Package acceptance installs each optional profile into its own fresh
+  environment and starts the installed `optees-cli`, `optees-mcp`, and
+  `optees-server` there: a complete MCP session, and a REST session with jobs,
+  artifacts, and reports. Before, it only imported their modules.
+
 ## 0.11.1-rc.2 — release candidate
 
 ### MILP

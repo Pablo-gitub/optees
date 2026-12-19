@@ -6,6 +6,7 @@ import json
 import os
 import subprocess
 import sys
+import sysconfig
 import tempfile
 from pathlib import Path
 
@@ -34,14 +35,16 @@ def main(argv: list[str] | None = None) -> int:
             for module_name in ("PySide6", "fastapi", "mcp", "matplotlib"):
                 if importlib.util.find_spec(module_name) is not None:
                     raise RuntimeError(f"Core environment unexpectedly contains {module_name}.")
+            # On Windows the desktop launcher is a GUI program without a
+            # standard error stream, so its diagnostic is checked as a module.
             _require_missing_extra(
                 directory,
-                "optees.main",
+                [sys.executable, "-m", "optees.main"],
                 "Install optees[desktop].",
             )
             _require_missing_extra(
                 directory,
-                "optees.local_server",
+                [installed_script("optees-server")],
                 "Install optees[local-service].",
                 environment={
                     "OPTEES_LOCAL_SERVER_TOKEN": "distribution-smoke-" + "x" * 32,
@@ -49,12 +52,13 @@ def main(argv: list[str] | None = None) -> int:
             )
             _require_missing_extra(
                 directory,
-                "optees.mcp_entrypoint",
+                [installed_script("optees-mcp")],
                 "Install optees[mcp].",
             )
 
+        cli = installed_script("optees-cli")
         completed = subprocess.run(
-            [sys.executable, "-m", "optees.cli", "list-capabilities"],
+            [cli, "list-capabilities"],
             cwd=Path(directory),
             check=True,
             capture_output=True,
@@ -67,7 +71,7 @@ def main(argv: list[str] | None = None) -> int:
             item for item in payload["capabilities"] if item["id"] == "ml.forecasting.univariate"
         )
         solved = subprocess.run(
-            [sys.executable, "-m", "optees.cli", "solve", "ml.forecasting.univariate"],
+            [cli, "solve", "ml.forecasting.univariate"],
             cwd=Path(directory),
             input=json.dumps(forecasting["example_problem"]),
             check=True,
@@ -81,9 +85,19 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
+def installed_script(name: str) -> str:
+    """Return a console script that pip installed for the running interpreter."""
+
+    directory = Path(sysconfig.get_path("scripts"))
+    path = directory / (name + (".exe" if os.name == "nt" else ""))
+    if not path.is_file():
+        raise RuntimeError(f"Console script {name} is not installed in {directory}.")
+    return str(path)
+
+
 def _require_missing_extra(
     directory: str,
-    module_name: str,
+    command: list[str],
     expected_hint: str,
     *,
     environment: dict[str, str] | None = None,
@@ -91,7 +105,7 @@ def _require_missing_extra(
     process_environment = dict(os.environ)
     process_environment.update(environment or {})
     completed = subprocess.run(
-        [sys.executable, "-m", module_name],
+        command,
         cwd=Path(directory),
         env=process_environment,
         capture_output=True,
@@ -101,7 +115,7 @@ def _require_missing_extra(
     )
     if completed.returncode != 2 or expected_hint not in completed.stderr:
         raise RuntimeError(
-            f"{module_name} did not return its bounded missing-extra diagnostic: "
+            f"{' '.join(command)} did not return its bounded missing-extra diagnostic: "
             f"exit={completed.returncode}, stderr={completed.stderr!r}"
         )
 

@@ -64,14 +64,24 @@ jobs:
           python packaging/smoke_python_distribution.py core
           for profile in local-service mcp desktop all; do
             environment=".venv-${profile}"
-            python -m venv --system-site-packages "${environment}"
+            python -m venv "${environment}"
             if [[ "${RUNNER_OS}" == "Windows" ]]; then
-              profile_python="${environment}/Scripts/python.exe"
+              scripts="${environment}/Scripts"
+              suffix=".exe"
             else
-              profile_python="${environment}/bin/python"
+              scripts="${environment}/bin"
+              suffix=""
             fi
+            profile_python="${scripts}/python${suffix}"
             "${profile_python}" -m pip install "${wheel}[${profile}]"
             "${profile_python}" packaging/smoke_python_distribution.py "${profile}"
+            if [[ "${profile}" == "mcp" || "${profile}" == "all" ]]; then
+              "${profile_python}" packaging/smoke_mcp.py "${scripts}/optees-mcp${suffix}"
+            fi
+            if [[ "${profile}" == "local-service" || "${profile}" == "all" ]]; then
+              "${profile_python}" packaging/smoke_packaged_reporting.py 18766 \
+                "${scripts}/optees-server${suffix}"
+            fi
           done
 
   fast:

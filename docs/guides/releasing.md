@@ -229,7 +229,9 @@ tag also publishes the Python package:
    them against the tag, rebuilds the wheel from the source distribution, and
    runs `twine check --strict`.
 2. `python-acceptance` installs that exact wheel into clean environments for
-   every profile on Linux, Windows, and macOS.
+   every profile on Linux, Windows, and macOS, and starts the installed
+   `optees-cli`, `optees-mcp`, and `optees-server` as described in the
+   [testing guide](testing.md#python-distribution-gate).
 3. The GitHub Release job runs only after native builds and Python acceptance
    succeed, and attaches both Python files with their hashes in `SHA256SUMS`.
 4. `publish-pypi` waits for approval in the GitHub environment `pypi`. Open
@@ -237,8 +239,8 @@ tag also publishes the Python package:
    The job then uploads the same files through PyPI Trusted Publishing; no
    token or password exists in the repository.
 5. `verify-pypi` waits for the version on PyPI, checks that every PyPI file has
-   the hash listed in the release `SHA256SUMS`, and installs every profile from
-   `pypi.org` on the three platforms.
+   the hash listed in the release `SHA256SUMS`, installs every profile from
+   `pypi.org` on the three platforms, and starts the same entry points.
 
 Release candidates are published to PyPI as pre-releases. Installers skip
 pre-releases only when a final release exists, so the very first candidate is

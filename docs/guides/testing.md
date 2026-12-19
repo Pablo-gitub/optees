@@ -51,7 +51,16 @@ arm64 with Python 3.12. It builds the wheel and source distribution, rejects
 unsafe or generated archive members, checks dependency profiles, entry points,
 licenses, and runtime assets, then rebuilds the wheel from the source archive
 and compares their payloads. Each job installs and exercises the core,
-`local-service`, `mcp`, `desktop`, and combined `all` profiles in order.
+`local-service`, `mcp`, `desktop`, and combined `all` profiles in order. The
+core profile uses the runner's interpreter; every other profile gets a fresh
+virtual environment with its own console scripts. The profile smoke runs the
+installed `optees-cli`. In the core profile, the installed `optees-mcp` and
+`optees-server` must exit with their missing-extra hint. In the `mcp` and `all`
+profiles, `packaging/smoke_mcp.py` holds a complete MCP session with the
+installed `optees-mcp`. In the `local-service` and `all` profiles,
+`packaging/smoke_packaged_reporting.py` starts the installed `optees-server`
+and exercises jobs, artifacts, and reports. The desktop GUI entry point is not
+started by this gate.
 
 For a local artifact inspection after installing the standard `build` package:
 
