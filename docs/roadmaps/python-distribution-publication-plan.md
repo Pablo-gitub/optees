@@ -202,7 +202,7 @@ passed beforehand.
 Still open outside this gate: the "macOS 14+" check of the first DMG built on
 `macos-15`, required by `docs/guides/releasing.md` before the final release.
 The check failed; `native-macos-minimum-plan.md` (`NATIVE-MACOS-MIN`) replaces
-it with an automated macOS 26 gate.
+it with an automated macOS 26 gate, which `v0.11.1-rc.2` passed.
 
 ## Stop Conditions
 

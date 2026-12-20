@@ -192,12 +192,12 @@ uninstall without leaving application binaries behind.
   confirm that user settings survive.
 - [x] Include `Contents/MacOS/optees-mcp` and smoke-test capability discovery
   from the packaged bundle before DMG creation.
-- [ ] State a macOS minimum that matches every bundled binary and is checked by
+- [x] State a macOS minimum that matches every bundled binary and is checked by
   the release workflow, with pinned Qt bindings and a packaged Qt startup
   probe. Detailed work unit: `native-macos-minimum-plan.md`
   (`NATIVE-MACOS-MIN`): macOS 26 with PySide6 6.12.1, chosen after the
-  `v0.11.1-rc.1` DMG declared binaries requiring macOS 26. Merged in pull
-  request #14; awaiting `v0.11.1-rc.2` evidence.
+  `v0.11.1-rc.1` DMG declared binaries requiring macOS 26. Gate passed by
+  `v0.11.1-rc.2` (release run `48888643012`).
 - [ ] Keep the bundle a regular application with a Dock icon and menu bar.
   `v0.11.1-rc.2` and every DMG since `v0.9.0` registered as background-only;
   the shared bundle metadata now sets `LSBackgroundOnly` to false and the

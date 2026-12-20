@@ -3,8 +3,9 @@
 ## Work Unit
 
 - **ID:** `NATIVE-MACOS-MIN`
-- **State:** approved by the user on 2026-12-11; merged to `main` in pull
-  request #14 (`b9664b0`); awaiting the `v0.11.1-rc.2` evidence
+- **State:** complete. Approved by the user on 2026-12-11, merged to `main`
+  in pull request #14 (`b9664b0`), gate passed by release candidate
+  `v0.11.1-rc.2` (release run `48888643012`), closed by the user on 2026-12-20
 - **Type:** native build inputs, release gate, and support statement
 - **Parent roadmap:** `native-distribution.md`, Phases 1 and 4
 - **Prerequisite:** release candidate `v0.11.1-rc.1` (release run
@@ -197,13 +198,7 @@ For the gate, the user pushes `v0.11.1-rc.2`; agents read the results:
    connects an MCP client to the installed executable.
 
 **Gate `NATIVE-MACOS-MIN`:** passed when this evidence is recorded for rc.2.
-
-Step 5 for `v0.11.1-rc.2` is recorded in
-[Native macOS manual acceptance](../evidence/native-macos-manual-acceptance.md):
-the application starts from the DMG on macOS 26 and an MCP client completes
-validated solves through the installed `optees-mcp`. The same run found that
-the bundle registers as background-only, which needs a new release candidate
-before `v0.11.1`.
+The recorded evidence is under Gate Evidence below.
 
 ## Implementation Evidence
 
@@ -228,6 +223,54 @@ Recorded on 2026-12-11 on branch `native-macos-minimum`, before review:
   test job installed PySide6, Essentials, Addons, and `shiboken6` 6.12.1.
 - Not yet observed: the frozen-application probes, the macOS gate, and the
   `macos-26` build run first for `v0.11.1-rc.2`.
+
+## Gate Evidence
+
+Release candidate `v0.11.1-rc.2` on `93423eb`, release run `48888643012`. Every
+job passed, including PyPI publication after the user's approval.
+
+1. The macOS build job ran on the `macos-26-arm64` image. Before `hdiutil`, the
+   checker reported 418 Mach-O slices (263 declaring 11.0, 106 declaring 14.0,
+   39 declaring 14.4, and 10 declaring 26.0), a highest declared minimum of
+   26.0, and `macOS minimum check passed`.
+2. `--qt-startup-probe` printed
+   `Qt startup probe passed: Qt 6.12.1, platform offscreen` in the Linux and
+   macOS builds. In the Windows build the windowed launcher writes no console
+   output; the step checks the exit code and passed.
+3. `optees-macos-arm64.dmg` was downloaded from the GitHub Release and matched
+   its `SHA256SUMS` entry. The extracted bundle was inspected on Linux with
+   LLVM's `llvm-otool -l`, which shares no code with the release checker: all
+   418 Mach-O files declare a macOS platform minimum, the highest is 26.0
+   (the eight PySide6 and two `shiboken6` binaries), and none declares more.
+   `Contents/Info.plist` declares `LSMinimumSystemVersion` 26.0 and
+   `CFBundleShortVersionString` 0.11.1. The repository checker, run outside CI
+   on the same download, gave the same counts.
+4. `optees 0.11.1rc2` is on PyPI with provenance for the wheel and the source
+   distribution, whose SHA-256 digests equal the GitHub Release `SHA256SUMS`.
+   `verify-pypi` installed every profile from the index on Linux, Windows, and
+   macOS; the macOS job ran on the `macos-15-arm64` image, and its `desktop`
+   and `all` profiles installed PySide6 6.12.1 and passed. The GitHub
+   `releases/latest` endpoint used by the desktop updater still returned
+   `v0.11.0`.
+5. On 2026-12-19 the user installed the rc.2 DMG on a physical macOS 26.6.2
+   arm64 Mac and opened the application through **Open Anyway**; the desktop
+   window rendered through the Cocoa platform plugin. `packaging/smoke_mcp.py`
+   and an ad hoc stdio client connected to the installed
+   `Contents/MacOS/optees-mcp` and completed validated solves. No MCP desktop
+   application was configured with the executable. The run is recorded in
+   [Native macOS manual acceptance](../evidence/native-macos-manual-acceptance.md);
+   the Python package acceptance on the same Mac is recorded in
+   [Python package manual acceptance](../evidence/python-package-manual-acceptance.md).
+
+**Gate `NATIVE-MACOS-MIN`:** passed. The user closed the work unit on
+2026-12-20.
+
+The same manual run found two defects outside this unit's criteria: the
+bundle registers as background-only, without a Dock icon or menu bar, and
+every packaged `optees-mcp` start rebuilds Matplotlib's font cache (about
+17 seconds on macOS). Both corrections are on `main` since pull request #15
+and are tracked as separate Phase 4 items of `native-distribution.md`. The
+final `v0.11.1` waits for a release candidate that confirms them.
 
 ## Stop Conditions
 
