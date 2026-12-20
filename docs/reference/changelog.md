@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.11.1-rc.3 — release candidate
 
 ### Build and release
 
