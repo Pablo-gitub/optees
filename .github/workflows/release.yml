@@ -821,8 +821,9 @@ jobs:
             version. Open the DMG and drag `optees.app` to `Applications`.
             Official release artifacts are Developer ID signed and notarized
             when the repository has Apple signing secrets configured.
-            Contributor/test builds without those secrets are ad-hoc signed and
-            may still require **right-click `optees.app` → Open** on first launch.
+            Contributor/test builds without those secrets are ad-hoc signed, and
+            macOS blocks their first launch: choose **Done**, then open
+            **System Settings → Privacy & Security** and choose **Open Anyway**.
 
             ### Windows
             Use `optees-windows-x64-setup.exe` for a normal per-user

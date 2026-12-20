@@ -52,6 +52,17 @@ if sys.platform == "win32":
             f"{_ortools_libs_dir}; contents: {[path.name for path in _ortools_libs]}"
         )
 
+# PyInstaller's built-in pyi_rth_mplconfig.py gives Matplotlib a new temporary
+# config directory in every process, so each packaged start rebuilds the font
+# cache. The rthooks.dat in this project hook directory claims the
+# ``matplotlib`` module first, so PyInstaller runs Optees' replacement, which
+# keeps a per-user cache keyed by version and bundle location. A custom
+# ``runtime_hooks`` entry would not work: those run before PyInstaller's own
+# hooks, which would then overwrite MPLCONFIGDIR.
+_hooks_dir = _project_root / "packaging" / "pyinstaller" / "hooks"
+_optees_mpl_rthook = "pyi_rth_optees_mplconfig.py"
+_pyinstaller_mpl_rthook = "pyi_rth_mplconfig.py"
+
 # ---------------------------------------------------------------------------
 # Analysis
 # ---------------------------------------------------------------------------
@@ -97,11 +108,23 @@ a = Analysis(
         "optees.local_server",
         "optees.interfaces.http.local_api",
     ],
-    hookspath=[],
+    hookspath=[str(_hooks_dir)],
     runtime_hooks=[],
     excludes=["tkinter", "_tkinter"],
     noarchive=False,
 )
+
+# PyInstaller warns that it skips its own Matplotlib runtime hook; that is the
+# intended override. Fail the build if a PyInstaller upgrade stops honouring it.
+_runtime_hooks = {Path(script[1]).name for script in a.scripts}
+if (
+    _optees_mpl_rthook not in _runtime_hooks
+    or _pyinstaller_mpl_rthook in _runtime_hooks
+):
+    raise SystemExit(
+        f"optees.spec: {_optees_mpl_rthook} must replace PyInstaller's "
+        f"{_pyinstaller_mpl_rthook}; runtime hooks: {sorted(_runtime_hooks)}"
+    )
 
 if _ortools_libs:
     # Analysis may have discovered same-named DLLs elsewhere on the runner.

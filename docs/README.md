@@ -44,6 +44,8 @@ changes.
 - [Agent benchmark protocol](evidence/agent-benchmarks.md)
 - [Python package manual acceptance](evidence/python-package-manual-acceptance.md):
   installs of the published package checked on physical machines.
+- [Native macOS manual acceptance](evidence/native-macos-manual-acceptance.md):
+  DMG installations checked on physical Macs.
 - Historical audits are indexed in the [archive](archive/README.md); they are
   provenance snapshots, not current product truth.
 

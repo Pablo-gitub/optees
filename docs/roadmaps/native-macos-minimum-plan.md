@@ -198,6 +198,13 @@ For the gate, the user pushes `v0.11.1-rc.2`; agents read the results:
 
 **Gate `NATIVE-MACOS-MIN`:** passed when this evidence is recorded for rc.2.
 
+Step 5 for `v0.11.1-rc.2` is recorded in
+[Native macOS manual acceptance](../evidence/native-macos-manual-acceptance.md):
+the application starts from the DMG on macOS 26 and an MCP client completes
+validated solves through the installed `optees-mcp`. The same run found that
+the bundle registers as background-only, which needs a new release candidate
+before `v0.11.1`.
+
 ## Implementation Evidence
 
 Recorded on 2026-12-11 on branch `native-macos-minimum`, before review:

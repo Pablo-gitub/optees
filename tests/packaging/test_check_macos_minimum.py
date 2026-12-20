@@ -55,7 +55,10 @@ def universal(*slices: tuple[int, bytes]) -> bytes:
 
 
 def make_bundle(
-    tmp_path: Path, files: dict[str, bytes], plist_minimum: str | None = "26.0"
+    tmp_path: Path,
+    files: dict[str, bytes],
+    plist_minimum: str | None = "26.0",
+    plist_extra: dict[str, object] | None = None,
 ) -> Path:
     bundle = tmp_path / "optees.app"
     for relative, data in files.items():
@@ -65,7 +68,8 @@ def make_bundle(
     if plist_minimum is not None:
         plist = bundle / "Contents" / "Info.plist"
         plist.parent.mkdir(parents=True, exist_ok=True)
-        plist.write_bytes(plistlib.dumps({"LSMinimumSystemVersion": plist_minimum}))
+        content = {"LSMinimumSystemVersion": plist_minimum, **(plist_extra or {})}
+        plist.write_bytes(plistlib.dumps(content))
     return bundle
 
 
@@ -143,6 +147,34 @@ def test_rejects_an_info_plist_that_differs_or_is_missing(tmp_path, plist_minimu
 
     assert len(problems) == 1
     assert "Info.plist" in problems[0]
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [("LSBackgroundOnly", True), ("LSBackgroundOnly", "1"), ("LSUIElement", True)],
+)
+def test_rejects_an_info_plist_that_hides_the_application(tmp_path, key, value):
+    bundle = make_bundle(
+        tmp_path,
+        {"Contents/MacOS/optees": thin(build_version("11.0"))},
+        plist_extra={key: value},
+    )
+
+    problems = check.check_bundle(bundle, (26, 0, 0)).problems
+
+    assert len(problems) == 1
+    assert f"Info.plist {key}" in problems[0]
+    assert "no Dock icon" in problems[0]
+
+
+def test_accepts_an_info_plist_that_keeps_the_application_visible(tmp_path):
+    bundle = make_bundle(
+        tmp_path,
+        {"Contents/MacOS/optees": thin(build_version("11.0"))},
+        plist_extra={"LSBackgroundOnly": False, "LSUIElement": "0"},
+    )
+
+    assert check.check_bundle(bundle, (26, 0, 0)).problems == []
 
 
 def test_skips_symbolic_links(tmp_path):

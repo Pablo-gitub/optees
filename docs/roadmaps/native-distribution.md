@@ -198,6 +198,20 @@ uninstall without leaving application binaries behind.
   (`NATIVE-MACOS-MIN`): macOS 26 with PySide6 6.12.1, chosen after the
   `v0.11.1-rc.1` DMG declared binaries requiring macOS 26. Merged in pull
   request #14; awaiting `v0.11.1-rc.2` evidence.
+- [ ] Keep the bundle a regular application with a Dock icon and menu bar.
+  `v0.11.1-rc.2` and every DMG since `v0.9.0` registered as background-only;
+  the shared bundle metadata now sets `LSBackgroundOnly` to false and the
+  release bundle check rejects background-only keys. Confirm on the next
+  release candidate.
+- [ ] Persist Matplotlib's font cache for packaged entry points. PyInstaller's
+  runtime hook gives every process a new `MPLCONFIGDIR`, so each packaged
+  `optees-mcp` start rebuilds the cache (about 17 seconds on macOS). An
+  Optees runtime hook now replaces it with a per-user cache keyed by version
+  and bundle location, respects an explicit `MPLCONFIGDIR`, and keeps the
+  temporary directory for AppImage, translocated, or unwritable locations. A
+  local macOS build started `optees-mcp` in about 2.6 seconds once the cache
+  existed. Confirm on the Windows, macOS, and Linux builds of the next release
+  candidate.
 
 **Acceptance tests:** clean-account installation, first launch with quarantine
 attributes, manual update over an older version, local-service startup, one
