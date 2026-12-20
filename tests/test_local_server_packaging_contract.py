@@ -1,8 +1,19 @@
+import re
 import tomllib
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
+_JOB_HEADER = re.compile(r"^  ([a-z][a-z0-9-]*):\s*$", re.MULTILINE)
+
+
+def _jobs(workflow: str) -> dict[str, str]:
+    body = workflow.split("\njobs:\n", 1)[1]
+    headers = list(_JOB_HEADER.finditer(body))
+    return {
+        match.group(1): body[match.end(): headers[index + 1].start() if index + 1 < len(headers) else None]
+        for index, match in enumerate(headers)
+    }
 
 
 def test_release_dependencies_pin_validated_frozen_scipy_series():
@@ -99,7 +110,16 @@ def test_native_bundles_smoke_test_artifact_and_report_workflow():
 
     assert '"matplotlib.backends.backend_svg"' in spec
     assert workflow.count("Smoke test packaged artifact reporting") == 3
-    assert workflow.count("packaging/smoke_packaged_reporting.py") == 3
+    reporting_smoke = "packaging/smoke_packaged_reporting.py"
+    jobs = _jobs(workflow)
+    # One reporting smoke per native bundle: Linux, macOS, and Windows.
+    assert jobs["build"].count(reporting_smoke) == 3
+    # Every other use starts the Python package's installed optees-server.
+    assert {
+        name: job.count(reporting_smoke)
+        for name, job in jobs.items()
+        if name != "build" and reporting_smoke in job
+    } == {"python-acceptance": 1, "verify-pypi": 1}
     assert workflow.count("Verify packaged report template") == 3
     assert "solution_table" in smoke
     assert "feasible_region" in smoke
