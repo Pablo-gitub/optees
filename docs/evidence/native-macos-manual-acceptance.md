@@ -57,7 +57,9 @@ check reject `LSBackgroundOnly` or `LSUIElement`. It was verified locally:
   its `optees-mcp` passes `packaging/smoke_mcp.py` without being registered as
   an application.
 
-A release build of the corrected specification has not yet been observed.
+A release build of the corrected specification had not yet been observed;
+the [`v0.11.1-rc.3` run](#v0111-rc3-dmg-on-macos-26-arm64-2026-12-20) covers
+it.
 
 ### Startup Latency
 
@@ -112,3 +114,48 @@ Not covered: a release build with the pinned PySide6, the DMG installed in
 `/Applications`, an MCP desktop client, Windows and Linux bundles (covered
 only by unit tests and a simulated runtime-hook run), and the AppImage and
 unwritable-directory fallbacks in a packaged build.
+
+## `v0.11.1-rc.3` DMG on macOS 26 arm64 (2026-12-20)
+
+This run checks both corrections from the `v0.11.1-rc.2` run in a release
+build.
+
+### Environment And Artifact
+
+| Item | Value |
+| --- | --- |
+| Machine | The same Mac, macOS 26.6.2 (build 25G83) arm64 |
+| Artifact | `optees-macos-arm64.dmg` from GitHub Release `v0.11.1-rc.3`, downloaded with Safari |
+| Size and digest | 158,743,701 bytes; SHA-256 `bfa833fee4c95f93576ab9e4982ab78164c419f07399a680a62490c0d7d86f1c`, equal to the release `SHA256SUMS` |
+| Installation | `optees.app` dragged from the DMG to `/Applications`, replacing the `v0.11.1-rc.2` bundle |
+| Bundle metadata | `CFBundleShortVersionString` 0.11.1, `CFBundleGetInfoString` "Optees 0.11.1-rc.3", `LSMinimumSystemVersion` 26.0, `LSBackgroundOnly` false, no `LSUIElement` |
+| Signature | ad-hoc, no team identifier; `codesign --verify --deep --strict` passes |
+
+In the release run, the macOS build log shows PyInstaller including
+`pyi_rth_optees_mplconfig.py`, and `packaging/check_macos_minimum.py
+dist/optees.app` passed; that check now also rejects a hidden application. It
+passes on the installed bundle too, with a highest declared minimum of 26.0;
+`optees` and `optees-mcp` declare 11.0.
+
+### Results
+
+| Check | Result |
+| --- | --- |
+| First launch | Blocked as unverifiable, then opened through **Open Anyway** in Privacy & Security; `syspolicyd` logged "Allowing code due to user override", and the quarantine record names Safari |
+| Launch Services registration | **Passed.** The app registered as `Foreground`; the Dock icon, the app switcher entry, the Force Quit entry, and the application menu bar were all visible |
+| MCP companion registration | A running `optees-mcp` is not registered as an application |
+| MCP smoke | `packaging/smoke_mcp.py /Applications/optees.app/Contents/MacOS/optees-mcp` passed twice, in 3.10 s and 2.76 s wall time including the client, against about 17 s with `v0.11.1-rc.2` |
+| Font cache | The first desktop start created `~/Library/Caches/Optees/matplotlib/0.11.1rc3-f7b1702f9915a9e5/` holding one 290,596-byte `fontlist-v3.11.0.json`; the later `optees-mcp` starts reused it |
+| MCP solves | An ad hoc stdio client saw 23 tools and 16 capabilities; the forecasting example was `verified`, a 0/1 Knapsack `optimal` with objective 90, and a MILP `optimal` and `verified` |
+
+### Not Covered
+
+- The cache-building first start of the release build was not timed: the
+  desktop start built the cache before any MCP run.
+- An MCP desktop client configured with the packaged executable.
+- The in-app updater. It reads GitHub's latest release, which excludes
+  pre-releases, so it never offers a release candidate; it can be checked
+  once `v0.11.1` is published.
+- Preservation of user settings across the replacement of the bundle.
+- The local REST service started from the desktop application.
+- Intel Macs and macOS releases older than 26.
