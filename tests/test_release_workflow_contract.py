@@ -87,6 +87,69 @@ def test_python_jobs_cover_native_platforms_and_the_older_macos():
         assert "for profile in local-service mcp desktop all" in JOBS[job]
 
 
+PROFILE_LOOP = "for profile in local-service mcp desktop all; do"
+PROFILE_PYTHON = '"${profile_python}" '
+PROFILE_SMOKE = PROFILE_PYTHON + 'packaging/smoke_python_distribution.py "${profile}"'
+MCP_SMOKE = 'packaging/smoke_mcp.py "${scripts}/optees-mcp${suffix}"'
+SERVICE_SMOKE = (
+    "packaging/smoke_packaged_reporting.py 18766 \\\n"
+    '                "${scripts}/optees-server${suffix}"'
+)
+PYTHON_PACKAGE_JOBS = {
+    "python-acceptance": JOBS["python-acceptance"],
+    "verify-pypi": JOBS["verify-pypi"],
+    "ci-python-distribution": _jobs(CI)["python-distribution"],
+}
+
+
+def _profile_loop(job: str) -> str:
+    start = job.index(PROFILE_LOOP)
+    return job[start:job.index("\n          done\n", start)]
+
+
+def _guard(loop: str, position: int) -> str:
+    return loop[loop.rindex("if [[", 0, position):position]
+
+
+@pytest.mark.parametrize("name", PYTHON_PACKAGE_JOBS)
+def test_each_profile_owns_its_environment_and_entry_points(name):
+    job = PYTHON_PACKAGE_JOBS[name]
+    loop = _profile_loop(job)
+
+    # A venv that sees the core install gets no optees-* scripts of its own.
+    assert "--system-site-packages" not in job
+    assert 'python -m venv "${environment}"' in loop
+    assert 'scripts="${environment}/Scripts"\n              suffix=".exe"' in loop
+    assert 'scripts="${environment}/bin"\n              suffix=""' in loop
+    assert 'profile_python="${scripts}/python${suffix}"' in loop
+
+
+@pytest.mark.parametrize("name", PYTHON_PACKAGE_JOBS)
+def test_profile_loops_start_the_installed_entry_points(name):
+    loop = _profile_loop(PYTHON_PACKAGE_JOBS[name])
+    smoke = loop.index(PROFILE_SMOKE)
+    mcp = loop.index(MCP_SMOKE)
+    service = loop.index(SERVICE_SMOKE)
+
+    assert smoke < mcp < service
+    # The profile interpreter has the MCP SDK; the runner's interpreter has not.
+    for position in (mcp, service):
+        assert loop[position - len(PROFILE_PYTHON):position] == PROFILE_PYTHON
+    assert _guard(loop, mcp).startswith(
+        'if [[ "${profile}" == "mcp" || "${profile}" == "all" ]]; then'
+    )
+    assert _guard(loop, service).startswith(
+        'if [[ "${profile}" == "local-service" || "${profile}" == "all" ]]; then'
+    )
+
+
+def test_python_package_jobs_share_one_entry_point_block():
+    loops = {name: _profile_loop(job) for name, job in PYTHON_PACKAGE_JOBS.items()}
+    blocks = {name: loop[loop.index(PROFILE_SMOKE):] for name, loop in loops.items()}
+
+    assert len(set(blocks.values())) == 1, blocks
+
+
 def test_native_macos_build_runs_on_the_promised_minimum():
     major = MACOS_MINIMUM_SYSTEM_VERSION.split(".")[0]
 

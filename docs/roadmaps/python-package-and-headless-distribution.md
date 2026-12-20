@@ -8,8 +8,8 @@
   Python, the CLI, and a native Optees installation
 - **Current limitation:** native packages omit `optees-cli`, and the
   installation documentation of `DIST-DOC` is not written
-- **Current gate:** `DIST-PY-C`, `DIST-PY-W`, and `DIST-PUBLISH` completed; no
-  next boundary is selected yet
+- **Current gate:** `DIST-PY-C`, `DIST-PY-W`, and `DIST-PUBLISH` completed;
+  `DIST-PY-ENTRY` implemented and awaiting three-platform CI evidence
 - **Contract:** `docs/contracts/python-distribution-profiles.md`
 - **Related roadmap:** `native-distribution.md`
 
@@ -107,6 +107,30 @@ so the distribution CI and native release matrices moved together to
 `macos-15`. CI run `48655172737` on commit `f2b9e60` then passed the build,
 artifact validation, sdist-to-wheel reproduction, and isolated profile steps
 on Linux x86-64, Windows x64, and macOS 15 arm64, which completes the gate.
+
+### Follow-up — Entry-Point Start In Acceptance (`DIST-PY-ENTRY`)
+
+Detailed work unit: `python-entry-point-acceptance-plan.md`, approved by the
+user on 2026-12-19.
+
+The `DIST-PY-W` evidence proved contract acceptance item 3 by imports only: no
+automated job started an installed console entry point, and the profile
+environments, created with `--system-site-packages`, contained none. The
+manual acceptance of `0.11.1rc2` on macOS 26 found the gap.
+
+- [x] Install every optional profile into a fresh environment that owns its
+  console scripts.
+- [x] Start `optees-mcp` with a complete MCP session in the `mcp` and `all`
+  profiles.
+- [x] Start `optees-server` with the REST and reporting smoke in the
+  `local-service` and `all` profiles.
+- [x] Run the profile smoke's CLI through the installed `optees-cli`.
+- [x] Apply the same steps in CI, `python-acceptance`, and `verify-pypi`.
+
+The desktop GUI entry point and the `plot` extra remain outside this unit.
+
+**Gate state:** open. The steps are implemented and passed locally on Linux;
+the gate needs CI `python-distribution` on Linux, Windows, and macOS 15.
 
 ## Phase 2 — Native CLI Companion (`DIST-CLI`)
 

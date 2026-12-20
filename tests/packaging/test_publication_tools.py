@@ -4,6 +4,7 @@ import email.message
 import importlib.util
 import io
 import json
+import os
 import sys
 from pathlib import Path
 from urllib.error import HTTPError
@@ -191,3 +192,18 @@ def test_expected_version_comparison_normalizes_release_tags():
 def test_qt_profiles_load_native_qt_libraries(profile):
     assert "PySide6.QtCore" in smoke.PROFILE_IMPORTS[profile]
     assert "PySide6.QtGui" not in smoke.PROFILE_IMPORTS[profile]
+
+
+def test_profile_smoke_starts_scripts_of_the_running_interpreter(tmp_path, monkeypatch):
+    suffix = ".exe" if os.name == "nt" else ""
+    script = tmp_path / f"optees-cli{suffix}"
+    script.write_text("", encoding="utf-8")
+    monkeypatch.setattr(
+        smoke.sysconfig,
+        "get_path",
+        lambda name: str(tmp_path) if name == "scripts" else None,
+    )
+
+    assert smoke.installed_script("optees-cli") == str(script)
+    with pytest.raises(RuntimeError, match="optees-mcp is not installed"):
+        smoke.installed_script("optees-mcp")

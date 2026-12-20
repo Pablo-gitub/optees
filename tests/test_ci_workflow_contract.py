@@ -25,6 +25,19 @@ def test_python_distribution_ci_covers_supported_platforms_and_profiles():
     assert 'smoke_python_distribution.py "${profile}"' in workflow
 
 
+def test_python_distribution_ci_starts_entry_points_from_each_profile():
+    workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+
+    assert "--system-site-packages" not in workflow
+    assert 'python -m venv "${environment}"' in workflow
+    assert (
+        '"${profile_python}" packaging/smoke_mcp.py "${scripts}/optees-mcp${suffix}"'
+        in workflow
+    )
+    assert '"${profile_python}" packaging/smoke_packaged_reporting.py 18766' in workflow
+    assert '"${scripts}/optees-server${suffix}"' in workflow
+
+
 def test_python_package_runs_on_an_older_macos_than_the_native_build():
     ci = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
     release = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
