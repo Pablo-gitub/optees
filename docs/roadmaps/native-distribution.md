@@ -198,19 +198,28 @@ uninstall without leaving application binaries behind.
   (`NATIVE-MACOS-MIN`): macOS 26 with PySide6 6.12.1, chosen after the
   `v0.11.1-rc.1` DMG declared binaries requiring macOS 26. Gate passed by
   `v0.11.1-rc.2` (release run `48888643012`).
-- [ ] Keep the bundle a regular application with a Dock icon and menu bar.
+- [x] Keep the bundle a regular application with a Dock icon and menu bar.
   `v0.11.1-rc.2` and every DMG since `v0.9.0` registered as background-only;
   the shared bundle metadata now sets `LSBackgroundOnly` to false and the
-  release bundle check rejects background-only keys. Confirm on
-  `v0.11.1-rc.3`.
-- [ ] Persist Matplotlib's font cache for packaged entry points. PyInstaller's
+  release bundle check rejects background-only keys. Confirmed by
+  `v0.11.1-rc.3` (release run `50658301973`): its DMG declares
+  `LSBackgroundOnly` false, and on macOS 26 the installed application
+  registered as a foreground application with a Dock icon and menu bar
+  ([Native macOS manual acceptance](../evidence/native-macos-manual-acceptance.md)).
+- [x] Persist Matplotlib's font cache for packaged entry points. PyInstaller's
   runtime hook gives every process a new `MPLCONFIGDIR`, so each packaged
   `optees-mcp` start rebuilds the cache (about 17 seconds on macOS). An
   Optees runtime hook now replaces it with a per-user cache keyed by version
   and bundle location, respects an explicit `MPLCONFIGDIR`, and keeps the
-  temporary directory for AppImage, translocated, or unwritable locations. A
-  local macOS build started `optees-mcp` in about 2.6 seconds once the cache
-  existed. Confirm on the Windows, macOS, and Linux builds of `v0.11.1-rc.3`.
+  temporary directory for AppImage, translocated, or unwritable locations.
+  Confirmed by `v0.11.1-rc.3` (release run `50658301973`): the Windows,
+  macOS, and Linux builds include the Optees hook instead of PyInstaller's,
+  and every packaged smoke passed. In the macOS build only the first packaged
+  start built the cache, and the MCP smoke took 5 seconds against 25 for
+  `v0.11.1-rc.2`; on the user's Mac the installed `optees-mcp` passed the
+  smoke in about 3 seconds against about 17. Windows and Linux showed no
+  measurable cache cost in either candidate. The rc.3 AppImage passed the MCP
+  smoke on Linux with its temporary cache, as designed.
 
 **Acceptance tests:** clean-account installation, first launch with quarantine
 attributes, manual update over an older version, local-service startup, one

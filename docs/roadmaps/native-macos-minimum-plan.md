@@ -269,8 +269,8 @@ The same manual run found two defects outside this unit's criteria: the
 bundle registers as background-only, without a Dock icon or menu bar, and
 every packaged `optees-mcp` start rebuilds Matplotlib's font cache (about
 17 seconds on macOS). Both corrections are on `main` since pull request #15
-and are tracked as separate Phase 4 items of `native-distribution.md`. The
-final `v0.11.1` waits for a release candidate that confirms them.
+and are tracked as separate Phase 4 items of `native-distribution.md`.
+Release candidate `v0.11.1-rc.3` (release run `50658301973`) confirmed both.
 
 ## Stop Conditions
 
