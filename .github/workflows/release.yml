@@ -810,6 +810,11 @@ jobs:
               macOS 26. On an older macOS, the Python package (see below)
               still provides the library, CLI, and MCP server, which do not
               use Qt.
+            - The macOS app is a regular application again, with a Dock icon,
+              an app switcher entry, and a menu bar.
+            - Packaged applications keep Matplotlib's font cache between
+              starts: on macOS the packaged MCP server no longer spends about
+              17 seconds rebuilding it at every start.
             - macOS artifacts are built and tested on the GitHub-hosted
               macOS 26 runner, and each release build checks that no bundled
               binary requires a newer macOS than the one stated here.
