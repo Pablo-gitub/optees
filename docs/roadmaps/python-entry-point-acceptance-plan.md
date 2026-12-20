@@ -3,8 +3,9 @@
 ## Work Unit
 
 - **ID:** `DIST-PY-ENTRY`
-- **State:** approved by the user on 2026-12-19; implemented with local
-  evidence; awaiting the CI evidence for the gate
+- **State:** complete. Approved by the user on 2026-12-19, merged to `main`
+  in pull request #16 (`ec4ca3a`), gate passed by CI run `50566222027` on
+  2026-12-20
 - **Type:** Python package acceptance in CI and release workflows
 - **Parent roadmap:** `python-package-and-headless-distribution.md`, Phase 1
   follow-up
@@ -206,6 +207,31 @@ extracted unchanged from the workflows.
   failures). Ruff passes on the changed Python files.
 
 Windows and macOS have not run these steps yet.
+
+## Gate Evidence
+
+CI run `50566222027` on `1266a77`, the head of pull request #16, merged as
+`ec4ca3a`. Every job passed; the benchmark job was skipped, as on every pull
+request.
+
+1. `python-distribution` passed on Linux x86-64 (`ubuntu-22.04`), Windows x64
+   (`windows-2025-vs2026`), and macOS arm64 (`macos-15-arm64`). In each log
+   the profile step runs under `bash -e -o pipefail` and shows the loop that
+   starts `smoke_mcp.py` against the profile environment's own `optees-mcp`
+   for `mcp` and `all`, and `smoke_packaged_reporting.py` against its own
+   `optees-server` for `local-service` and `all`. Both smokes print only on
+   failure, so the step's success is their result. Every profile reported
+   `"ok": true` with 16 capabilities.
+2. The run has the same jobs and steps as the last CI run on `main` before the
+   merge (run `50559132514` on `43c5ace`). Inside the profile step, the core
+   profile's missing-extra diagnostics and the CLI capability list and
+   forecasting solve remain; the CLI, `optees-server`, and `optees-mcp` checks
+   now start the installed scripts instead of modules. Fast tests passed
+   (1500 passed, 3 skipped), as did the GUI tests (249 passed, 1 skipped) and
+   the loopback tests (2 passed, 1 skipped).
+
+**Gate `DIST-PY-ENTRY`:** passed. The next tag repeats the steps in
+`python-acceptance` and, after upload, `verify-pypi`.
 
 ## Release Coordination
 

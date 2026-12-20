@@ -8,8 +8,8 @@
   Python, the CLI, and a native Optees installation
 - **Current limitation:** native packages omit `optees-cli`, and the
   installation documentation of `DIST-DOC` is not written
-- **Current gate:** `DIST-PY-C`, `DIST-PY-W`, and `DIST-PUBLISH` completed;
-  `DIST-PY-ENTRY` implemented and awaiting three-platform CI evidence
+- **Current gate:** `DIST-PY-C`, `DIST-PY-W`, `DIST-PUBLISH`, and
+  `DIST-PY-ENTRY` completed
 - **Contract:** `docs/contracts/python-distribution-profiles.md`
 - **Related roadmap:** `native-distribution.md`
 
@@ -129,8 +129,10 @@ manual acceptance of `0.11.1rc2` on macOS 26 found the gap.
 
 The desktop GUI entry point and the `plot` extra remain outside this unit.
 
-**Gate state:** open. The steps are implemented and passed locally on Linux;
-the gate needs CI `python-distribution` on Linux, Windows, and macOS 15.
+**Gate state:** completed by CI run `50566222027` (pull request #16):
+`python-distribution` started the installed entry points on Linux x86-64,
+Windows x64, and macOS 15 arm64. The next tag repeats the steps for the
+release files and for the packages installed from PyPI.
 
 ## Phase 2 — Native CLI Companion (`DIST-CLI`)
 
